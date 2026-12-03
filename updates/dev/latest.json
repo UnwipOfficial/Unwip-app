@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.20",
-  "commit": "5308b01b7116b97614997af34515fb3cf488520d",
-  "name": "Unwip Dev 0.48.20",
-  "body": "- Comment tags: start a comment with a # word, e.g. #fix or #funny. Each tag gets its own colour, and the Comments tab can show one tag at a time, in this chapter or the whole book. Click a tag's dot to change its colour. Settings \u203a Comment tags lists them all, with Rename and Delete.\n\nsha256: 61b27287bb8acba49b707de85bae3ad53343c4521da77f94ee5b4d4d1bbed586",
+  "tag_name": "v0.48.21",
+  "commit": "abf74132e823702df66be15e879b3849f4924094",
+  "name": "Unwip Dev 0.48.21",
+  "body": "- Shortcuts: Ctrl+Alt+F (footnote) no longer opens Find as well, and Ctrl+Alt+N, D and S no longer make a new document, mark a favourite or save. On some Windows keyboards these keys type letters, so this also stops accidental new documents.\n- Comment tags: renaming or deleting a tag in Settings brings in your other devices' changes from Dropbox first, then saves every chapter in one go. Tag colours now match on all your devices.\n- The tour and Help mention comment tags and the sprint countdown.\n\nsha256: a9b2c509002d19151a5c30872277a13cd0e0c77c5968951b5aef848df93b7d61",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.20.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.20.zip"
+      "name": "unwip-dev-app-0.48.21.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.21.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.20.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.20.zip.sha256"
+      "name": "unwip-dev-app-0.48.21.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.21.zip.sha256"
     }
   ]
 }
