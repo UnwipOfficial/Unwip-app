@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.22",
-  "commit": "240507ef8894bae0c328b74ed04d3d10d943d003",
-  "name": "Unwip Dev 0.48.22",
-  "body": "- Comment tags in dark mode: the highlight now takes the tag's colour. Before, it stayed yellow with only a coloured underline.\n\nsha256: f5151147b3415fc9466024b0593885d8c382dc3161cac09c07eec7e491f3c9db",
+  "tag_name": "v0.48.23",
+  "commit": "45f481c15a09a3caefd9ab9bdc282a3e9956f8f7",
+  "name": "Unwip Dev 0.48.23",
+  "body": "- iPad with a keyboard: the bottom bar (words, Record, Dictate) sits just above iPadOS's floating bar, without the empty band between them.\n- Typing near the bottom of the page: the page keeps two lines of room under the line you're typing, on PC, Mac, iPad and iPhone. Typewriter mode is unchanged.\n\nsha256: 96a3b8e462bd507657c04b4f94433bf11c4688d2449910e6b5538c456c336e9e",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.22.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.22.zip"
+      "name": "unwip-dev-app-0.48.23.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.23.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.22.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.22.zip.sha256"
+      "name": "unwip-dev-app-0.48.23.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.23.zip.sha256"
     }
   ]
 }
