@@ -1,15 +1,15 @@
 {
-  "tag_name": "v0.48.19",
-  "name": "Unwip 0.48.19",
-  "body": "- Comments: what you type right after a comment no longer becomes part of it, and Ctrl/Cmd+Z straight after making a comment takes it off again.\n- Writer mode: making a comment just highlights the words. The Comments panel stays closed, and you can write the note once you're out of writer mode.\n- Sprints can start later: pick \"In 30 sec\" up to \"In 10 min\" in the sprint box. The Sprint button counts down, then the sprint starts with a chime. Click it to start now or cancel.\n- Pasting: tidied how pasted text is cleaned up, so undo is less likely to take out only part of a paste.\n\nsha256: 1282b306f17746a90f752fcd3d6b71e3335b87d8e31d69fbdb8cbf70226d3892",
+  "tag_name": "v0.48.20",
+  "name": "Unwip 0.48.20",
+  "body": "- Comment tags: start a comment with a # word, e.g. #fix or #funny. Each tag gets its own colour, and the Comments tab can show one tag at a time, in this chapter or the whole book. Click a tag's dot to change its colour. Settings \u203a Comment tags lists them all, with Rename and Delete.\n\nsha256: 6a4261d1fbe094a963588ef0450f0ea05ef9a4e176767ada8fec49096cb21f40",
   "assets": [
     {
-      "name": "unwip-app-0.48.19.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.19.zip"
+      "name": "unwip-app-0.48.20.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.20.zip"
     },
     {
-      "name": "unwip-app-0.48.19.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.19.zip.sha256"
+      "name": "unwip-app-0.48.20.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.20.zip.sha256"
     }
   ]
 }
