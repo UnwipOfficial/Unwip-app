@@ -1,5 +1,5 @@
-window.UNWIP_VERSION = "0.48.22";
-window.UNWIP_LATEST_NOTES = "- Shortcuts: Ctrl+Alt+F (footnote) no longer opens Find as well, and Ctrl+Alt+N, D and S no longer make a new document, mark a favourite or save. On some Windows keyboards these keys type letters, so this also stops accidental new documents.\n- Comment tags: renaming or deleting a tag in Settings brings in your other devices' changes from Dropbox first, then saves every chapter in one go. Tag colours now match on all your devices.\n- The tour and Help mention comment tags and the sprint countdown.\n- Comment tags in dark mode: the highlight now takes the tag's colour. Before, it stayed yellow with only a coloured underline.";
+window.UNWIP_VERSION = "0.48.23";
+window.UNWIP_LATEST_NOTES = "- iPad with a keyboard: the bottom bar (words, Record, Dictate) sits just above iPadOS's floating bar, without the empty band between them.\n- Typing near the bottom of the page: the page keeps two lines of room under the line you're typing, on PC, Mac, iPad and iPhone. Typewriter mode is unchanged.";
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 (function () {
   if (location.protocol !== 'https:') return;
