@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.23",
-  "commit": "45f481c15a09a3caefd9ab9bdc282a3e9956f8f7",
-  "name": "Unwip Dev 0.48.23",
-  "body": "- iPad with a keyboard: the bottom bar (words, Record, Dictate) sits just above iPadOS's floating bar, without the empty band between them.\n- Typing near the bottom of the page: the page keeps two lines of room under the line you're typing, on PC, Mac, iPad and iPhone. Typewriter mode is unchanged.\n\nsha256: 96a3b8e462bd507657c04b4f94433bf11c4688d2449910e6b5538c456c336e9e",
+  "tag_name": "v0.48.24",
+  "commit": "066dbc86145199d409c38b24169834366836defa",
+  "name": "Unwip Dev 0.48.24",
+  "body": "- Pasting: after a paste that brought its own font (Google Docs, Word, a web page), a bar offers \"Use the book's font\", keeping italics, bold, paragraphs and spacing as they came in. \"Always\" does it every time in that book, and Manuscript style can change that back. It works the same on iPhone, iPad, PC and Mac.\n- iPhone: Snapshots shows the list, then the version you picked across the whole screen, with \"\u2039 Snapshots\" to go back and its buttons at the bottom.\n\nsha256: 160f1fd11d6f6ea9a9fc5ce6e401ac0558bd22ca3214bc084fd30a28d1ae9f24",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.23.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.23.zip"
+      "name": "unwip-dev-app-0.48.24.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.24.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.23.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.23.zip.sha256"
+      "name": "unwip-dev-app-0.48.24.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.24.zip.sha256"
     }
   ]
 }
