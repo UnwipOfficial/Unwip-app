@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.21",
-  "commit": "abf74132e823702df66be15e879b3849f4924094",
-  "name": "Unwip Dev 0.48.21",
-  "body": "- Shortcuts: Ctrl+Alt+F (footnote) no longer opens Find as well, and Ctrl+Alt+N, D and S no longer make a new document, mark a favourite or save. On some Windows keyboards these keys type letters, so this also stops accidental new documents.\n- Comment tags: renaming or deleting a tag in Settings brings in your other devices' changes from Dropbox first, then saves every chapter in one go. Tag colours now match on all your devices.\n- The tour and Help mention comment tags and the sprint countdown.\n\nsha256: a9b2c509002d19151a5c30872277a13cd0e0c77c5968951b5aef848df93b7d61",
+  "tag_name": "v0.48.22",
+  "commit": "240507ef8894bae0c328b74ed04d3d10d943d003",
+  "name": "Unwip Dev 0.48.22",
+  "body": "- Comment tags in dark mode: the highlight now takes the tag's colour. Before, it stayed yellow with only a coloured underline.\n\nsha256: f5151147b3415fc9466024b0593885d8c382dc3161cac09c07eec7e491f3c9db",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.21.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.21.zip"
+      "name": "unwip-dev-app-0.48.22.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.22.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.21.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.21.zip.sha256"
+      "name": "unwip-dev-app-0.48.22.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.22.zip.sha256"
     }
   ]
 }
