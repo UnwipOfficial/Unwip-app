@@ -1,15 +1,15 @@
 {
-  "tag_name": "v0.48.24",
-  "name": "Unwip 0.48.24",
-  "body": "- Pasting: after a paste that brought its own font (Google Docs, Word, a web page), a bar offers \"Use the book's font\", keeping italics, bold, paragraphs and spacing as they came in. \"Always\" does it every time in that book, and Manuscript style can change that back. It works the same on iPhone, iPad, PC and Mac.\n- iPhone: Snapshots shows the list, then the version you picked across the whole screen, with \"\u2039 Snapshots\" to go back and its buttons at the bottom.\n\nsha256: 1f91f6d980377c7cb7b7eb370254e5546d64fa8abb7500492922a58e41adf1d3",
+  "tag_name": "v0.48.25",
+  "name": "Unwip 0.48.25",
+  "body": "- Typing three full stops (...) turns them into an ellipsis (\u2026), and Unwip no longer capitalises the word after an ellipsis. Backspace straight after gives you the three dots back. Turn it off in Settings \u203a Autocorrect. (Two hyphens already become an em dash, in Settings \u203a Writing.)\n\nsha256: 4dc1d632a9d569c7640997a3f9e53d48582bc1c9ada223c5ecf1dd1899ea30f5",
   "assets": [
     {
-      "name": "unwip-app-0.48.24.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.24.zip"
+      "name": "unwip-app-0.48.25.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.25.zip"
     },
     {
-      "name": "unwip-app-0.48.24.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.24.zip.sha256"
+      "name": "unwip-app-0.48.25.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.25.zip.sha256"
     }
   ]
 }

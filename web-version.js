@@ -1,5 +1,5 @@
-window.UNWIP_VERSION = "0.48.24";
-window.UNWIP_LATEST_NOTES = "- Pasting: after a paste that brought its own font (Google Docs, Word, a web page), a bar offers \"Use the book's font\", keeping italics, bold, paragraphs and spacing as they came in. \"Always\" does it every time in that book, and Manuscript style can change that back. It works the same on iPhone, iPad, PC and Mac.\n- iPhone: Snapshots shows the list, then the version you picked across the whole screen, with \"\u2039 Snapshots\" to go back and its buttons at the bottom.";
+window.UNWIP_VERSION = "0.48.25";
+window.UNWIP_LATEST_NOTES = "- Typing three full stops (...) turns them into an ellipsis (\u2026), and Unwip no longer capitalises the word after an ellipsis. Backspace straight after gives you the three dots back. Turn it off in Settings \u203a Autocorrect. (Two hyphens already become an em dash, in Settings \u203a Writing.)";
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 (function () {
   if (location.protocol !== 'https:') return;
