@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.25",
-  "commit": "f54ff2dd047cc07e28a004a7436a8547a946e0c2",
-  "name": "Unwip Dev 0.48.25",
-  "body": "- Typing three full stops (...) turns them into an ellipsis (\u2026), and Unwip no longer capitalises the word after an ellipsis. Backspace straight after gives you the three dots back. Turn it off in Settings \u203a Autocorrect. (Two hyphens already become an em dash, in Settings \u203a Writing.)\n\nsha256: 59ca7d1cd79c529e3233429510635e1abb8b09eeea8483e0a5011cc37251deb9",
+  "tag_name": "v0.48.26",
+  "commit": "a751480eb87bb0dcb2a82fbcca8ec930b8554853",
+  "name": "Unwip Dev 0.48.26",
+  "body": "- Unwip now has a privacy policy, at unwip.app/privacy. It's linked from About Unwip in the app and from the website's footer.\n\nsha256: 3e7c8c61a8fa1c7ca6fdd5e2ee9331cf384809b6256ed9cdb968e819ca9c2674",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.25.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.25.zip"
+      "name": "unwip-dev-app-0.48.26.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.26.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.25.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.25.zip.sha256"
+      "name": "unwip-dev-app-0.48.26.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.26.zip.sha256"
     }
   ]
 }
