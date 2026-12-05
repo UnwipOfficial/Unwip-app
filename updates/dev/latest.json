@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.26",
-  "commit": "a751480eb87bb0dcb2a82fbcca8ec930b8554853",
-  "name": "Unwip Dev 0.48.26",
-  "body": "- Unwip now has a privacy policy, at unwip.app/privacy. It's linked from About Unwip in the app and from the website's footer.\n\nsha256: 3e7c8c61a8fa1c7ca6fdd5e2ee9331cf384809b6256ed9cdb968e819ca9c2674",
+  "tag_name": "v0.48.27",
+  "commit": "b7bf48a66810119f5dca21d43f5fbbd2f4c7e67d",
+  "name": "Unwip Dev 0.48.27",
+  "body": "- Groundwork for syncing with your own server (Nextcloud or WebDAV). Nothing changes on screen yet, and Dropbox works exactly as before: its code is now locked by a check, so it can't change by accident while this is built.\n\nsha256: e0b00c3f0d6eee10c94724dad24f16f3b9056ce09d879b2cb23a0470777d5c28",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.26.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.26.zip"
+      "name": "unwip-dev-app-0.48.27.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.27.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.26.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.26.zip.sha256"
+      "name": "unwip-dev-app-0.48.27.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.27.zip.sha256"
     }
   ]
 }
