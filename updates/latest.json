@@ -1,15 +1,15 @@
 {
-  "tag_name": "v0.48.26",
-  "name": "Unwip 0.48.26",
-  "body": "- Unwip now has a privacy policy, at unwip.app/privacy. It's linked from About Unwip in the app and from the website's footer.\n\nsha256: c26e7e06301d7fbd94492c6db8f39bddb4d22f0495cfde7e530e35697242c5a5",
+  "tag_name": "v0.48.30",
+  "name": "Unwip 0.48.30",
+  "body": "- Comment tags: \"#wording\" followed by Enter now becomes a tag straight away (it waited until you reopened the comments), and a tag on its own line colours the highlight in the page (it stayed yellow).\n- A comment can have more than one tag: #fix #wording make better. Click the \u00d7 on a tag to take it off, or Manage tags in the comments pane to rename, recolour or delete tags.\n- Clicking commented words in the page opens the comments, and the comment moves to the middle of the pane and flashes, so you can see which one it is.\n- Deleting words that had a comment now says the comment went with them, and that Ctrl+Z (\u2318Z on a Mac) brings both back.\n- Ctrl+K actions (a snapshot, the ledger and so on) keep your place in the chapter instead of jumping to the top.\n- Click Sprint while a sprint is running to see this round so far: words, time left, your pace and what you're on track for. Keep writing or end it from there.\n- Sprint history: tidier columns, with dates on one line and no squashed text.\n- LitRPG ledger: a \"What counts as a ledger entry?\" explainer under the results.\n- Drag the binder or the right-hand panel wider: on a PC, Mac or a computer's browser, drag the inside edge of either. Double-click the edge to put it back. Unwip remembers the size on that computer. iPhone and iPad stay as they are.\n- PC and Mac: Settings \u203a Where your books live \u203a Sync with external service lists the Nextcloud, ownCloud and Syncthing folders on your computer, or you pick the folder yourself. Your books move there the same way as with Dropbox (nothing is deleted), and Settings says which app keeps them in sync.\n- Your devices: Settings \u203a Where your books live lists which service each of your devices syncs with. If one of them moves to another (your PC to Syncthing, say), the others say so when you open a book, so changes don't quietly stop reaching it. Writing always saves as usual.\n- The web version on a computer now says \"On this browser only\" (it said \"On this This browser only\").\n\nsha256: b182cc35905bcd226b4a6020838e6633eca3bb454830322345d39a57cd2800b8",
   "assets": [
     {
-      "name": "unwip-app-0.48.26.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.26.zip"
+      "name": "unwip-app-0.48.30.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.30.zip"
     },
     {
-      "name": "unwip-app-0.48.26.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.26.zip.sha256"
+      "name": "unwip-app-0.48.30.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.30.zip.sha256"
     }
   ]
 }
