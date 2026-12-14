@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.32",
-  "commit": "57905ed573e0209acca39f3b92216fa13384acbc",
-  "name": "Unwip Dev 0.48.32",
-  "body": "- Unwip Dev only, for testing: Your own server (WebDAV) now syncs your books, the same way Dropbox does: changes go up and come down, a chapter changed on two devices keeps both versions, deleted files go to the server's _Deleted folder (never really deleted), and a book deleted on another device lands in Deleted books. Nextcloud, ownCloud and other WebDAV servers. If the server's Unwip folder goes missing or is emptied, syncing stops and nothing changes on your device.\n\nsha256: 1b9ff4dc1d7e2eafa7349f7f8a0791f826511350b43c726977e42a1c90bb3bd2",
+  "tag_name": "v0.48.33",
+  "commit": "40496ab6404ee732b077e1e0aa229ba2e8b1f043",
+  "name": "Unwip Dev 0.48.33",
+  "body": "# 0.48.33\n\n- PC and Mac: when your books are in a folder another app keeps in step (Nextcloud, ownCloud, Syncthing), Build pieces and your shared settings now live beside the books too, so that app carries them to your other computers. Anything already in Dropbox is copied across and left where it was.\n- PC and Mac: if Dropbox is also on the computer, it still hears which service this computer now uses, so a phone or iPad on Dropbox knows it moved.\n- Syncthing's copies of the shared settings, made when they changed in two places at once, are now spotted and merged like Dropbox's.\n\nsha256: 5520ace317ac37782292a5606c55b44d46dd8d5c223c109901b9d6237f60a486",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.32.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.32.zip"
+      "name": "unwip-dev-app-0.48.33.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.33.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.32.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.32.zip.sha256"
+      "name": "unwip-dev-app-0.48.33.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.33.zip.sha256"
     }
   ]
 }
