@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.38",
-  "commit": "2d36c3fc0b435fafe55a6af80ba70136f870c3b9",
-  "name": "Unwip Dev 0.48.38",
-  "body": "# 0.48.38\n\n- If one book's file is damaged, your other books still show on the main screen. Before, one bad file could make the list look empty.\n- A book whose file is damaged now says so and opens Backups, instead of saying it was deleted. A book file with an invisible mark at the start (some editors and sync tools add one) now opens normally.\n- If a chapter opens empty when it had words, Unwip tells you and points you to Snapshots and Backups.\n- Two books whose names differ only in capital letters now get separate folders, so Dropbox can't mix them up.\n- Getting started on the web version now mentions Dropbox only, and the setup screen calls Snapshots the clock button, which is what it looks like.\n\nsha256: c04a96c906d2d686ae5f4f98a1e4216497912c061b8918421348085c39aeace0",
+  "tag_name": "v0.48.39",
+  "commit": "079fe981361349f428ce3385b429644a3a1a2c42",
+  "name": "Unwip Dev 0.48.39",
+  "body": "# 0.48.39\n\n- Unwip is no longer labelled beta. It's free until launch, then a one-time purchase.\n- Export notes that said \"not yet tested by beta testers\" now just say \"not yet tested\".\n\nsha256: 6bfd7d02fc7f52818558bfad291b3b2bb8c7a2b1d8a4cfd1b8109c83d9421a38",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.38.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.38.zip"
+      "name": "unwip-dev-app-0.48.39.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.39.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.38.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.38.zip.sha256"
+      "name": "unwip-dev-app-0.48.39.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.39.zip.sha256"
     }
   ]
 }
