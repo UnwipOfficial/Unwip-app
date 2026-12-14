@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.33",
-  "commit": "40496ab6404ee732b077e1e0aa229ba2e8b1f043",
-  "name": "Unwip Dev 0.48.33",
-  "body": "# 0.48.33\n\n- PC and Mac: when your books are in a folder another app keeps in step (Nextcloud, ownCloud, Syncthing), Build pieces and your shared settings now live beside the books too, so that app carries them to your other computers. Anything already in Dropbox is copied across and left where it was.\n- PC and Mac: if Dropbox is also on the computer, it still hears which service this computer now uses, so a phone or iPad on Dropbox knows it moved.\n- Syncthing's copies of the shared settings, made when they changed in two places at once, are now spotted and merged like Dropbox's.\n\nsha256: 5520ace317ac37782292a5606c55b44d46dd8d5c223c109901b9d6237f60a486",
+  "tag_name": "v0.48.34",
+  "commit": "ecd5ed7c9e41a12c8b1d6cf811a23b2b792d7588",
+  "name": "Unwip Dev 0.48.34",
+  "body": "# 0.48.34\n\n- Your own server (WebDAV) is ready for everyone, not just Unwip Dev: Settings \u203a Where your books live \u203a Other ways to sync. Nextcloud, ownCloud and other WebDAV servers, on iPhone, iPad and the web version. The address must start with https://.\n- Your own server: a chapter added on one device while another device is typing no longer drops out of the chapter list. The book's chapter list is now combined from both devices, and you're only asked to compare when both changed the same thing. Each device's words-written-today count is kept too.\n- Your own server: if the connection drops part-way through a sync, the open book still picks up what had already come in, so it doesn't save an older chapter list back over it.\n- Help has new topics on syncing with your own server, with Nextcloud, ownCloud or Syncthing on a PC or Mac, and on Your devices. The privacy policy now covers your own server, and About Unwip mentions it.\n\nsha256: 93022c238af82ce1862b7d7afc375efd747922c68056c42d46a6be3a49b4a00a",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.33.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.33.zip"
+      "name": "unwip-dev-app-0.48.34.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.34.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.33.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.33.zip.sha256"
+      "name": "unwip-dev-app-0.48.34.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.34.zip.sha256"
     }
   ]
 }
