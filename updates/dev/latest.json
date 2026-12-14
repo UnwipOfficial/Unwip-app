@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.36",
-  "commit": "fa370e4c9d67cf63190ed0ca7c7e51017409499a",
-  "name": "Unwip Dev 0.48.36",
-  "body": "# 0.48.36\n\n- Dropbox: if the connection drops part-way through a sync, the open book now picks up what had already come in. Before, a chapter added on another device could drop out of the chapter list when this device saved next (its words were kept, but out of sight), and a chapter changed elsewhere didn't show until the next sync.\n\nsha256: 5c5e2812f461140591d606dcdec7ac8bb1db06b4d76fe37cc2f2ee05760f8185",
+  "tag_name": "v0.48.37",
+  "commit": "7441588bf1812ceb4d1799bea64709ceb9922584",
+  "name": "Unwip Dev 0.48.37",
+  "body": "# 0.48.37\n\n- Fixed a rare problem when opening a chapter: if Unwip saved at the exact moment a chapter was opening (sync, for example), the chapter you'd just left could be saved over the one you were opening. Typing in that split second now waits until the chapter is on screen.\n- Groundwork for Unwip accounts, switched off: signing in with a code sent to your email, unlocking Unwip on all your devices with one purchase, and managing your devices. Nothing changes in this version for anyone.\n\nsha256: 549cd82b982270986b72bbf6baa8ec6e1fb63caf44e5182cfb9a9a552d8fbe46",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.36.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.36.zip"
+      "name": "unwip-dev-app-0.48.37.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.37.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.36.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.36.zip.sha256"
+      "name": "unwip-dev-app-0.48.37.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.37.zip.sha256"
     }
   ]
 }
