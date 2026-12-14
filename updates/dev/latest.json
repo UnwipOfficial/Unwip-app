@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.35",
-  "commit": "b1134cf371d09746a94980ecd1371064f25c9d05",
-  "name": "Unwip Dev 0.48.35",
-  "body": "# 0.48.35\n\n- Groundwork for the App Store version, switched off: a 30-day free trial, and after it, books that stay readable, exportable and synced while only writing pauses. Nothing changes in this version for anyone.\n- Licence keys can now be Founder keys, as well as beta tester and purchased keys.\n- If writing is ever paused (a licence that has run out), Find and Ctrl+K still work, and New, New book, Import and Replace all now say why instead of adding anything.\n\nsha256: 120a93961b66211e580f3049fd29c7a7e42e87bcf420f15cf52eeb9f580a3b69",
+  "tag_name": "v0.48.36",
+  "commit": "fa370e4c9d67cf63190ed0ca7c7e51017409499a",
+  "name": "Unwip Dev 0.48.36",
+  "body": "# 0.48.36\n\n- Dropbox: if the connection drops part-way through a sync, the open book now picks up what had already come in. Before, a chapter added on another device could drop out of the chapter list when this device saved next (its words were kept, but out of sight), and a chapter changed elsewhere didn't show until the next sync.\n\nsha256: 5c5e2812f461140591d606dcdec7ac8bb1db06b4d76fe37cc2f2ee05760f8185",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.35.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.35.zip"
+      "name": "unwip-dev-app-0.48.36.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.36.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.35.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.35.zip.sha256"
+      "name": "unwip-dev-app-0.48.36.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.36.zip.sha256"
     }
   ]
 }
