@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.39",
-  "commit": "079fe981361349f428ce3385b429644a3a1a2c42",
-  "name": "Unwip Dev 0.48.39",
-  "body": "# 0.48.39\n\n- Unwip is no longer labelled beta. It's free until launch, then a one-time purchase.\n- Export notes that said \"not yet tested by beta testers\" now just say \"not yet tested\".\n\nsha256: 6bfd7d02fc7f52818558bfad291b3b2bb8c7a2b1d8a4cfd1b8109c83d9421a38",
+  "tag_name": "v0.48.40",
+  "commit": "44e39237cb8c6b15a2d0727d601c4b83fca13527",
+  "name": "Unwip Dev 0.48.40",
+  "body": "# 0.48.40\n\n- The web version's main screen no longer shows the \"Used Unwip at the old address?\" strip.\n\nsha256: 4fd245696978dd7b29a75518207d19657a2591d00ce6803a21e131be8efc6aea",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.39.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.39.zip"
+      "name": "unwip-dev-app-0.48.40.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.40.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.39.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.39.zip.sha256"
+      "name": "unwip-dev-app-0.48.40.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.40.zip.sha256"
     }
   ]
 }
