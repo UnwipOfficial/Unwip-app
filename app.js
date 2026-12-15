@@ -245,7 +245,7 @@
         ${pace ? `<div class="pc-pace">${esc(pace)}</div>` : ''}
         ${p.elsewhere ? `<div class="pc-elsewhere" title="Another device changed this book since this ${esc(window.folio.__device || 'device')} last synced. Opening it brings the changes in first.">⚠ Changed on another device</div>` : ''}
         ${p.unsynced ? `<div class="pc-unsynced" title="This book has changes on this ${esc(p.unsynced)} that aren’t in Dropbox yet. Press Sync to send them.">● Not synced yet</div>` : ''}
-        <div class="pc-meta">${fmt(p.words)}${goal ? ' / ' + fmt(goal) : ''} words · ${when}${p.dev && !isMine(p.dev, p.devId) ? ` · on ${esc(p.dev)}` : ''}</div><button class="icon-btn small pc-more" title="More">${I.dots}</button>`;
+        <div class="pc-meta">${p.damaged ? 'Book file damaged: open for Backups' : `${fmt(p.words)}${goal ? ' / ' + fmt(goal) : ''} words · ${when}`}${p.dev && !isMine(p.dev, p.devId) ? ` · on ${esc(p.dev)}` : ''}</div><button class="icon-btn small pc-more" title="More">${I.dots}</button>`;
       card.onclick = e => { if (!e.target.closest('.pc-more')) openBook(p); };
       $('.pc-more', card).onclick = e => {
         e.stopPropagation();
@@ -268,7 +268,16 @@
   // a book that's gone since the list was drawn (deleted or moved on another device): say so and redraw
   async function openBook(p) {
     try { await openProject(p.slug); }
-    catch (e) { toast(`“${esc(p.title)}” isn’t here any more. It may have been deleted or moved on another device (look in Deleted books).`, 'warn', 8000); showLibrary(); }
+    catch (e) {
+      // stress test, 15 Dec: a book whose file is damaged (cut off, empty) was said to be deleted. Its words are still
+      // there, and Backups has its book file from before
+      if (/BOOK_DAMAGED/.test(String(e && e.message || e))) {
+        const go = await modal({ title: 'This book’s file is damaged', body: `<p>Unwip couldn’t read the book file of “${esc(p.title)}”. Your chapters are still there.</p><p>Backups has copies of this book from before. Restore one as a copy, check it, then delete the damaged book.</p>`, buttons: [{ label: 'Not now', value: false }, { label: 'Open Backups', value: true, kind: 'primary' }] });
+        if (go && window.UnwipSync) window.UnwipSync.backupsDialog(p.slug, p.title);
+        return false;
+      }
+      toast(`“${esc(p.title)}” isn’t here any more. It may have been deleted or moved on another device (look in Deleted books).`, 'warn', 8000); showLibrary();
+    }
   }
   // ---- deleting a book: it goes to Deleted books (on this screen), where it can be restored
   // renaming a book from the main screen (beta, 28 Oct: there was no way to). The name changes everywhere in Unwip and
@@ -519,6 +528,9 @@
   // ever lost one, put it back rather than failing.
   function repairRoots(project) {
     project.binder = Array.isArray(project.binder) ? project.binder : [];
+    // stress test, 15 Dec: an empty slot in a chapter list (a half-synced or hand-edited file) broke everything that
+    // walks the binder. Empty slots and entries that aren't entries go; a children list that isn't a list becomes one
+    (function tidy(list) { for (let i = list.length - 1; i >= 0; i--) { const n = list[i]; if (!n || typeof n !== 'object' || Array.isArray(n)) { list.splice(i, 1); continue; } if (n.children != null && !Array.isArray(n.children)) n.children = []; if (n.children) tidy(n.children); } })(project.binder);
     for (const kind of ['manuscript', 'trash']) {
       let r = project.binder.find(n => n.root && n.kind === kind);
       if (!r) {
@@ -819,7 +831,7 @@
         } });
       }
       items.push({ label: 'Rename', hint: matchMedia('(pointer: coarse)').matches ? '' : 'Double-click', action: () => startRename($(`.tree-row[data-id="${n.id}"]`), n) });
-      if (n.type === 'doc') items.push({ label: 'Copy for Docs', action: () => copyDocForDocs(n.id) });
+      if (n.type === 'doc') items.push({ label: 'Copy for Docs', action: () => copyDocForDocs(n.id) }, { label: 'Send to Google Docs', action: () => sendDocToDocs(n.id) });
       if (n.type === 'doc' && window.UnwipRR) items.push({ label: 'Copy for Royal Road…', action: () => window.UnwipRR.open(n.id) });
       if (n.type === 'doc' && !n.map && window.UnwipSeries && ['characters', 'places', 'items'].concat(S.project.binder.filter(r => r.custom).map(r => r.kind)).includes(root.kind)) {
         if (n.series && S.project.series) items.push({ label: 'Stop sharing with the series…', action: async () => { if (await confirmBox('Stop sharing?', `“${esc(n.title)}” stays in every book, but the copies stop updating each other.`, 'Stop sharing')) window.UnwipSeries.unshare(n); } });
@@ -901,6 +913,7 @@
   // Add a document or folder. By default it goes just below the selected item, at the same level
   // (so a new folder never lands inside another folder unless you ask for "inside").
   async function addNode(type, nearId, inside = false) {
+    if (window.UnwipLicence && window.UnwipLicence.paused) { window.UnwipLicence.nudge(); return false; }   // writing paused (licence.js): nothing added
     let target = nearId ? findNode(nearId) : null;
     if (!target) target = findNode(S.selectedId || 'root-manuscript') || findNode('root-manuscript');
     let parent, index;
@@ -1257,6 +1270,7 @@
   }
   // "+ Document" / "+ Folder": add at the bottom of the binder (under Trash), then drag it where it belongs
   async function addLoose(type) {
+    if (window.UnwipLicence && window.UnwipLicence.paused) { window.UnwipLicence.nudge(); return false; }
     const node = type === 'folder' ? { id: uid(), type: 'folder', title: 'New folder', open: true, children: [] } : { id: uid(), type: 'doc', title: 'Untitled', words: 0 };
     S.project.binder.push(node);
     scheduleMeta();
@@ -1510,6 +1524,10 @@
     if (on) { editor.innerHTML = ''; updateStatus(); if (window.CSS && CSS.highlights) clearRvHighlights(); }
   }
 
+  const html_has_words = h => /\S/.test(String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' '));
+  function emptyChapterWarn(node) {
+    toastAction(`“${esc(node.title || 'This chapter')}” opened empty, but it had about ${(node.words || 0).toLocaleString()} words. Its file may have been emptied by a sync. Earlier versions are in Snapshots and in the book’s Backups.`, 'Snapshots', () => { const b = $('#btn-snap') || $('#snap-count'); if (b) b.click(); }, 20000);
+  }
   async function openDoc(id, opts = {}) {
     await flushSave();
     const f = findNode(id); if (!f) return;
@@ -1520,16 +1538,26 @@
     navNote(id, opts);
     if (S.splitId === id) { await flushSplit(); $('#split-pane').classList.add('hidden'); $('#btn-split').classList.remove('on'); S.splitId = null; if (S.project) S.project.splitId = null; }
     $$('.toast.with-action').forEach(t => t.remove()); // offers about the previous document
-    S.docId = id; S.selectedId = id; S.touchedDoc = null;
+    // 15 Dec: from here until the chapter's words are on screen, the screen still shows the chapter before. A save in
+    // that moment (sync, autosave, leaving the app) wrote the old chapter's words into this one's file, so saving
+    // waits (S.docLoading) and typing is held back until the words are in. If loading fails, the chapter before stays.
+    const prevId = S.docId, prevSel = S.selectedId;
+    S.docId = id; S.selectedId = id; S.touchedDoc = null; S.docLoading = id;
     S.project.lastDoc = id; scheduleMeta();
-    let html = await api.loadDoc(S.slug, id);
+    let html;
+    try { html = await api.loadDoc(S.slug, id); }
+    catch (e) { if (S.docLoading === id) { S.docLoading = null; if (S.docId === id) { S.docId = prevId; S.selectedId = prevSel; if (S.project) S.project.lastDoc = prevId; } } throw e; }
     // words that couldn't be saved yet: show those, not the older copy on disk (they're saved as soon as saving works)
     const kept = S.unsaved[`${S.slug}:${id}`];
     if (kept != null) html = kept;
     if (kept == null && f.node.series && window.UnwipSeries) { try { const fresh = await window.UnwipSeries.reconcile(f.node, html); if (fresh != null && S.docId === id) html = fresh; } catch (e) { console.warn('series', e); } }
-    if (S.docId !== id) return;
+    if (S.docId !== id) { if (S.docLoading === id) S.docLoading = null; return; }
     showEmpty(false);
     editor.innerHTML = html || '<p><br></p>';
+    S.docLoading = null;
+    // stress test, 15 Dec: a chapter whose file was emptied or lost (a bad sync) opened blank with no word, and typing
+    // then saved the blank version. If the binder says it had words, say so and point to Snapshots and Backups
+    if (kept == null && !html_has_words(html) && (f.node.words || 0) >= 20 && rootOf(id).kind !== 'trash') emptyChapterWarn(f.node);
     // words pasted before the 3 Nov fix still carry the page's copied styles: they come off as the chapter opens
     // (and the chapter is saved so), and spans left with nothing go
     if (scrubLeakedStyles()) { for (const sp of $$('span', editor)) if (!sp.getAttribute('style') && !sp.className) sp.replaceWith(...sp.childNodes); S.dirty = true; }
@@ -1663,7 +1691,7 @@
   async function flushSave(opts) {
     const typing = !!(opts && opts.typing);
     clearTimeout(S.saveTimer); S.typingSince = 0;
-    if (!S.dirty || !S.slug || !S.docId) return;
+    if (!S.dirty || !S.slug || !S.docId || S.docLoading) return;
     S.dirty = false;
     const id = S.docId;
     const html = editor.innerHTML;
@@ -1709,7 +1737,7 @@
       if (S.saveFailing || U_saveFailing()) { back.remove(); toast('Unwip can’t update yet: some writing isn’t saved (the bar at the top says why). It updates once saving works again.', 'warn', 9000); return false; }
       const D = window.UnwipSyncChoice ? window.UnwipSyncChoice.service() : window.UnwipDropbox;   // syncchoice.js: Dropbox for now
       if (api.web && D && D.connected && D.connected()) {
-        say('Syncing with Dropbox…');
+        say(`Syncing with ${D.label || 'Dropbox'}…`);
         const ok = await Promise.race([D.sync({ quiet: true }), new Promise(r => setTimeout(() => r('slow'), 45000))]);
         if (ok !== true) {
           back.remove();
@@ -1977,6 +2005,7 @@
   const smartDash = () => { try { return localStorage.getItem('folio-dash') !== 'off'; } catch { return true; } };
   let dashNext = false;
   editor.addEventListener('beforeinput', e => {
+    if (S.docLoading) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // a chapter is still loading (see openDoc)
     dashNext = false;
     if (e.inputType !== 'insertText' || e.data !== '-' || !smartDash()) return;
     const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return;
@@ -2656,6 +2685,32 @@
   function headingBlock(tag, text) {
     return { tag, align: null, indent: null, lineHeight: null, runs: [{ text, bold: false, italic: false, underline: false, strike: false, sup: false, sub: false, font: null, size: null, color: null, bg: null }] };
   }
+  // Send to Google Docs (owner, 14 Dec): the same copy as Copy for Docs, with any font Docs doesn't have swapped for its
+  // closest one (you're in the other tab, so the usual warning would go unseen), then a new Google Doc opens (docs.new)
+  // ready to paste into. No sign-in, and Unwip uploads nothing: Google only gets what you paste.
+  const PASTE_KEY = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘V' : 'Ctrl+V';
+  const docsMap = blocks => { const m = {}; for (const p of Fonts.docsCheck(fontsInBlocks(blocks))) if (p.suggestion) m[p.font] = p.suggestion; return m; };
+  function openNewGoogleDoc(what, map) {
+    const swaps = Object.entries(map || {}).map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(', ');
+    const msg = `Copied ${what} and opened a new Google Doc. Press ${PASTE_KEY} there to paste it in.${swaps ? ` (Fonts Docs doesn’t have were swapped: ${swaps}.)` : ''}`;
+    const w = window.open('https://docs.new', '_blank');
+    if (w) { try { w.opener = null; } catch {} }
+    // the web version can be stopped by the browser's pop-up blocker: then a button opens it instead (the PC opens it in
+    // your browser and always says no to the window itself, so this is only the web)
+    if (!w && api.web) toastAction(`Copied ${what}. Your browser held back the new tab.`, 'Open Google Docs', () => window.open('https://docs.new', '_blank'), 20000);
+    else toast(msg, '', 9000);
+  }
+  async function sendDocToDocs(id) {
+    id = id || S.docId; if (!id) return;
+    await flushSave();
+    const inMs = rootOf(id).kind === 'manuscript';
+    const f0 = findNode(id), par = f0 && f0.parent;
+    const asChapter = inMs && (!par || par.root || folderHolds(par) === 'chapters');
+    const blocks = await docBlocks(id, asChapter ? titleMode() : 'none');
+    const map = docsMap(blocks), out = Clip.exportFromBlocks(blocks, exportSettings(), { fontMap: map });
+    await api.clipboardWrite(out.html, out.text);
+    openNewGoogleDoc(`"${esc(findNode(id).node.title)}"`, map);
+  }
   async function copyDocForDocs(id) {
     id = id || S.docId; if (!id) return;
     await flushSave();
@@ -3036,7 +3091,7 @@
         o.innerHTML = `<label class="check pv-smf"><input type="checkbox" id="pv-smf" ${PV.smf ? 'checked' : ''}><span>Standard manuscript format <span class="star">★</span></span><small>For agents and publishers. Overrides your Manuscript style.</small></label>` +
           (PV.smf ? sel('pv-smffont', ['Times New Roman', 'Courier New'], PV.smfFont, 'Font') : '') +
           sel('pv-docpage', Object.keys(DOC_PAGES), PV.docPage, 'Paper size', ['A4', 'Letter']);
-        a.innerHTML = `<button class="btn primary" data-a="copy">Copy for Google Docs</button><button class="btn" data-a="docx">Export Word (.docx)</button><button class="btn" data-a="docpdf">Export manuscript PDF</button>`;
+        a.innerHTML = `<button class="btn primary" data-a="send" title="Copies it, then opens a new Google Doc to paste into">Send to Google Docs</button><button class="btn" data-a="copy">Copy for Google Docs</button><button class="btn" data-a="docx">Export Word (.docx)</button><button class="btn" data-a="docpdf">Export manuscript PDF</button>`;
         note.textContent = PV.smf
           ? `Standard manuscript format: ${PV.smfFont} 12 pt throughout (the file names the standard font, which every agent’s computer has), double-spaced, every paragraph indented half an inch, chapters starting a third of the way down a new page, # for scene breaks. The PDF adds your surname, the title and the page number at the top right. US agents usually want Letter paper; UK and Australian agents A4.`
           : 'Uses your Manuscript style (font, spacing, indents) on standard pages with 1 inch margins, like a fresh Google Doc or Word file.';
@@ -3185,6 +3240,11 @@
         const p = await api.exportBinary(bytes, name, 'epub', 'EPUB e-book');
         if (p) window.UnwipStart && window.UnwipStart.done('export');
         if (p) toast(`EPUB saved with ${chapters} chapter${chapters === 1 ? '' : 's'}.${settings.author ? '' : ' Tip: add your author name in Settings.'}`, '', 6000);
+      } else if (kind === 'send') {
+        const map = docsMap(PV.blocks);
+        const out = Clip.exportFromBlocks(PV.blocks, PV.smf ? smfStyle() : exportSettings(), { pageBreaks: true, plainRuns: PV.smf, fontMap: map });
+        await api.clipboardWrite(out.html, out.text);
+        openNewGoogleDoc(PV.scope === 'doc' ? 'the chapter' : 'the book', map);
       } else if (kind === 'copy') {
         const out = Clip.exportFromBlocks(PV.blocks, PV.smf ? smfStyle() : exportSettings(), { pageBreaks: true, plainRuns: PV.smf });
         await api.clipboardWrite(out.html, out.text);
@@ -3219,13 +3279,14 @@
     const groups = [
       ['Copy and paste', [
         ['copy', 'Copy for Docs', 'This chapter, ready to paste into Google Docs or Word.', 'Ctrl+Shift+C', () => copyDocForDocs()],
+        ['copy', 'Send to Google Docs', 'This chapter, copied, and a new Google Doc opened to paste it into. For the whole book: Preview › Google Docs / Word.', '', () => sendDocToDocs()],
         ['boxes', 'Copy for Royal Road…', 'This chapter, with [system messages] as boxes Royal Road keeps.', '', () => window.UnwipRR && window.UnwipRR.open()]]],
       ['Check it', [
         ['preview', 'Preview & page counts', 'See it as a paperback, Kindle or Word page. Choose the whole book or this chapter there.', '', () => openPreview()]]],
       ['Publish', [
         ['doc', 'Print-ready PDF', 'Paperback interior with page numbers and chapter openers.', '', () => openPreview('paperback')],
         ['book', 'EPUB e-book', 'For Kindle (KDP), Apple Books and Kobo.', '', () => openPreview('ebook')],
-        ['book', 'One Word file for Vellum or Atticus…', 'Each chapter a Heading 1, scene breaks as *** (not yet beta tested).', '', () => window.UnwipExportFolder && window.UnwipExportFolder.oneWord()]]],
+        ['book', 'One Word file for Vellum or Atticus…', 'Each chapter a Heading 1, scene breaks as *** (not yet tested).', '', () => window.UnwipExportFolder && window.UnwipExportFolder.oneWord()]]],
       ['Share', [
         ['doc', 'Word document (.docx)', 'For an editor or agent.', '', () => openPreview('docs')],
         ['person', 'Send to a beta reader…', 'A Word file they mark up with Track Changes and comments.', '', () => window.UnwipReader && window.UnwipReader.send()],
@@ -3879,7 +3940,7 @@
     namesTimer = setTimeout(async () => {
       if (!S.slug) return;
       const slug = S.slug;
-      await Names.rebuild(S.project, id => id === S.docId ? Promise.resolve(editor.innerHTML) : api.loadDoc(slug, id));
+      await Names.rebuild(S.project, id => id === S.docId && !S.docLoading ? Promise.resolve(editor.innerHTML) : api.loadDoc(slug, id));
       api.addSpellWords(Names.allWords()).catch(() => {});
       if (S.revise) scheduleRevise();
     }, delay);
@@ -5111,7 +5172,7 @@
   })();
 
   // test hooks (used by the automated checks, harmless otherwise)
-  window.__unwip = { renameBook, safeRestart, weekSoFar, fmtToggle, fmtShown, startRename, typewriterActive, moveNodeTo, moveToTrash, moveToDialog, moveOut, navGo, navState: () => ({ back: NAV.back.map(x => x.id), fwd: NAV.fwd.map(x => x.id), show: NAV.show }), goneCheck, setGoneGap: ms => { goneGap = ms; },
+  window.__unwip = { sendDocToDocs, renameBook, safeRestart, weekSoFar, fmtToggle, fmtShown, startRename, typewriterActive, moveNodeTo, moveToTrash, moveToDialog, moveOut, navGo, navState: () => ({ back: NAV.back.map(x => x.id), fwd: NAV.fwd.map(x => x.id), show: NAV.show }), goneCheck, setGoneGap: ms => { goneGap = ms; },
     editStatuses: () => editStatuses(), folderWords, iconHTML, newTitleFor, statusColor, statusName, statusOptions,   // for corkboard.js
     newEventFrom: seed => editEvent(null, seed), deleteBook: p => deleteBook(p), pageTemplate: root => sheetFor(root) ? sheetTemplate(root) : '<p><br></p>',
     get saveFailing() { return !!troubleRetry; }, pasteContent,

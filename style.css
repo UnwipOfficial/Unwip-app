@@ -2964,8 +2964,39 @@ body.writer .pf-remind { bottom: 18px; }
 .lic-msg { min-height: 1.4em; margin: 8px 0 0; }
 .lic-msg.bad { color: #c23b2c; }
 .lic-msg.good, .lic-ok { color: #2f7d4a; }
-.lic-bar { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: 12px; max-width: min(760px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 14px; }
+.lic-bar { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; gap: 12px; max-width: min(760px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 14px; }
 .lic-bar .btn { flex: none; }
+/* your Unwip account (account.js) */
+.acc-card { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); padding: 6px 14px; }
+.acc-card > .acc-sm { margin: 8px 0; }
+.acc-card > .btn { align-self: flex-start; margin-bottom: 8px; }
+.acc-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.acc-row:first-child { border-top: 0; }
+.acc-row > span { flex: 1; min-width: 0; }
+.acc-row small, .acc-dev small { display: block; color: var(--muted); font-size: 12px; }
+.acc-sm { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0 0 10px; }
+.acc-f { display: flex; flex-direction: column; gap: 5px; margin: 0 0 8px; font-size: 13px; }
+.acc-f input { font: inherit; font-size: 16px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--text); }
+.acc-msg { min-height: 1.3em; margin: 6px 0 0; font-size: 13px; }
+.acc-msg.bad { color: #c23b2c; }
+.acc-in .lnk, .acc-sm .lnk { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+.acc-devs { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; margin: 0 0 10px; }
+.acc-dev { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.acc-dev:first-child { border-top: 0; }
+.acc-dev > span { flex: 1; min-width: 0; }
+.acc-codes { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.7; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; columns: 2; }
+/* the App Store version: the welcome card, the trial tag (licence.js, UNWIP_STORE) */
+.lic-bar .lic-acts, .lic-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.lic-welcome { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: 20px; background: var(--bg, #f7f5f0); }
+.lic-w-card { width: min(380px, 100%); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.lic-w-logo { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 34px; color: var(--accent, #34528a); }
+.lic-w-card h2 { font-family: var(--serif, Georgia, serif); font-size: 19px; margin: 0 0 6px; }
+.lic-w-card .btn { width: 100%; justify-content: center; min-height: 44px; }
+.lic-w-fine { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 4px 0 0; text-align: left; }
+.lic-w-card .lnk { background: none; border: 0; color: var(--accent, #34528a); font: inherit; font-size: 13px; padding: 8px; cursor: pointer; }
+.lic-trial { margin-left: auto; flex: none; font: inherit; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 3px 10px; cursor: pointer; background: color-mix(in srgb, #e0a64a 18%, var(--paper)); color: var(--text); border: 1px solid color-mix(in srgb, #e0a64a 45%, var(--line)); }
+.lic-trial.soon { background: color-mix(in srgb, #e0a64a 34%, var(--paper)); }
+@media (max-width: 720px) { .lic-bar { flex-direction: column; align-items: stretch; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); transform: none; max-width: none; } }
 .brand-beta { align-self: center; margin: 0 2px 0 6px; padding: 2px 8px; border-radius: 999px; font: 600 11px/1.4 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #b4472a; background: rgba(238, 96, 56, .13); }
 .page-sheet { position: absolute; top: 16px; right: 64px; border: 0; background: transparent; color: var(--faint); border-radius: 7px; padding: 5px 8px; cursor: pointer; font-size: 12px; }
 .page-sheet:hover { background: var(--panel-2); color: var(--text); }
@@ -4315,3 +4346,17 @@ html.pw-dragging, html.pw-dragging * { cursor: col-resize !important; user-selec
 .lg-how summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .lg-howlist { margin: 8px 0 0; padding-left: 18px; line-height: 1.55; }
 .lg-howlist li { margin-bottom: 4px; }
+
+/* pull down to sync (pullsync.js, phones and iPads): a small pill that comes down from the top */
+.pull-sync { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; z-index: 950; display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px 7px 8px; border-radius: 999px; background: var(--paper); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow);
+  font: 600 13px/1.2 var(--ui); transform: translate(-50%, -70px); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.pull-sync.on { opacity: 1; }
+.pull-sync:not(.on) { transition: opacity .15s, transform .2s; }
+.pull-sync .ps-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); transition: transform .15s; }
+.pull-sync.ready .ps-ic { transform: rotate(180deg); background: var(--accent); color: var(--accent-text); }
+.pull-sync.go .ps-ic svg { animation: ps-spin .9s linear infinite; }
+.pull-sync.done .ps-ic { background: #e3f3e8; color: #2e7d4f; }
+.pull-sync.bad .ps-ic { background: #fbe3e1; color: #b3261e; }
+@keyframes ps-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pull-sync.go .ps-ic svg { animation: none; } }
