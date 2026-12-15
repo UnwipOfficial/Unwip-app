@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.43",
-  "commit": "50a99c24491ee9a5182f7df4214778d0d6bccc98",
-  "name": "Unwip Dev 0.48.43",
-  "body": "# 0.48.43\n\n- The window title no longer says Beta.\n- Groundwork for launch, switched off: anyone already using Unwip when it launches keeps everything, and a small window tells them their free trial starts that day, with a place to add a code. Nothing changes in this version for anyone.\n- PC and Mac: links in books, Help and exports only open outside Unwip when they're a web page or an email address. A link to a file, a network folder or another program does nothing.\n- PC and Mac: groundwork for signed updates. Once it's switched on, Unwip only installs an update signed with Unwip's own key, so nobody else can send one out, even with access to Unwip's GitHub or website.\n- The website's questions now include \"How safe is my writing?\"\n- Restore from a backup file now also opens a file holding several books (and Build pieces): each book comes back as its own new book.\n- Groundwork for launch, switched off: the web version's notices for when the App Store app is out, with \"Save everything to a file\" in one tap.\n- Groundwork for the App Store app, switched off everywhere else: the app's shell, and saving files through the share sheet inside it.\n- Help's shortcut list now includes the map keys (send back or bring forward, resize, turn) and the binder's \u270e Edit keys. Every shortcut in Help was checked by pressing it, and a new automatic check keeps them working.\n- The website's Sync section mentions syncing through your own Nextcloud, ownCloud or WebDAV server.\n\nsha256: 95b694208c445f3763693e58bc982c3576b1a95e33869ff4d2ffb233d49f8d8d",
+  "tag_name": "v0.48.44",
+  "commit": "ff872b12297caea4e3f661869a8063b26f22b8a7",
+  "name": "Unwip Dev 0.48.44",
+  "body": "# 0.48.44\n\n- The privacy page now names Cloudflare (it answers when your device looks up unwip.app) and Porkbun (getunwip.com sends you on to unwip.app).\n- The web version no longer listens for books handed over from the old address. Everyone has moved, and the old page is gone.\n- Groundwork for launch, switched off: an Unwip account only ever sees a device's kind (PC, Mac, iPhone), never the computer's own name, and an App Store refund takes the licence off the account, as the refund page says.\n\nsha256: efbbf73856a3c6b246b27beeb2f1350ec87b1735229a22e2cba186672a4e0288",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.43.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.43.zip"
+      "name": "unwip-dev-app-0.48.44.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.44.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.43.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.43.zip.sha256"
+      "name": "unwip-dev-app-0.48.44.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.44.zip.sha256"
     }
   ]
 }
