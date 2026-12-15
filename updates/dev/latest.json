@@ -2,7 +2,7 @@
   "tag_name": "v0.48.44",
   "commit": "ff872b12297caea4e3f661869a8063b26f22b8a7",
   "name": "Unwip Dev 0.48.44",
-  "body": "# 0.48.44\n\n- The privacy page now names Cloudflare (it answers when your device looks up unwip.app) and Porkbun (getunwip.com sends you on to unwip.app).\n- The web version no longer listens for books handed over from the old address. Everyone has moved, and the old page is gone.\n- Groundwork for launch, switched off: an Unwip account only ever sees a device's kind (PC, Mac, iPhone), never the computer's own name, and an App Store refund takes the licence off the account, as the refund page says.\n\nsha256: efbbf73856a3c6b246b27beeb2f1350ec87b1735229a22e2cba186672a4e0288",
+  "body": "# 0.48.44\n\n- The privacy page now names Cloudflare (it answers when your device looks up unwip.app) and Porkbun (getunwip.com sends you on to unwip.app).\n- The web version no longer listens for books handed over from the old address. Everyone has moved, and the old page is gone.\n- Behind-the-scenes infrastructure work.\n\nsha256: efbbf73856a3c6b246b27beeb2f1350ec87b1735229a22e2cba186672a4e0288",
   "assets": [
     {
       "name": "unwip-dev-app-0.48.44.zip",
