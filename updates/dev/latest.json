@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.45",
-  "commit": "5091b3e947d38bc28b22b62c50549afe0513015a",
-  "name": "Unwip Dev 0.48.45",
-  "body": "# 0.48.45\n\n- The privacy page now lists everything Report a problem fills in, and covers spell check on Windows, Send to Google Docs and dictation on Android.\n- Behind-the-scenes infrastructure work.\n\nsha256: 0d0954531c93e6abc571f64dc8ef1f8a8c0d3d0c5e0ae670e47f8f5c5a27428c",
+  "tag_name": "v0.48.46",
+  "commit": "909019a2ab76527fac1457eb59d834588cf02a31",
+  "name": "Unwip Dev 0.48.46",
+  "body": "# 0.48.46\n\n- Simpler wording in About Unwip and on the privacy page about what Unwip keeps, which is nothing about you.\n\nsha256: ead863be2db7f8673fe372b0862944e5bb79dca53d57f1c08ed114bdb072baa1",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.45.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.45.zip"
+      "name": "unwip-dev-app-0.48.46.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.46.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.45.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.45.zip.sha256"
+      "name": "unwip-dev-app-0.48.46.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.46.zip.sha256"
     }
   ]
 }
