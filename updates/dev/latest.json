@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.41",
-  "commit": "da2c2ec98fa57916e0b54d8575dbf7961fefa585",
-  "name": "Unwip Dev 0.48.41",
-  "body": "# 0.48.41\n\n- On an iPhone or iPad, pull down from the top of the main screen or the binder to sync now, like refreshing in other apps. It does the same as tapping the Sync button.\n- Groundwork for the App Store app: signing in to Dropbox and syncing with your own server will work inside it. Nothing changes in the web version.\n\nsha256: 270a4765c78e52ff0e621eff2cd7c0353538ee5738d5b355ff64d7b6c9b12af2",
+  "tag_name": "v0.48.42",
+  "commit": "55ff1a5e4f508b64c247afd589578b475021e8cd",
+  "name": "Unwip Dev 0.48.42",
+  "body": "# 0.48.42\n\n- Italics (and bold) now turn off with the keyboard shortcut on a new line, even after typing and deleting a few letters there. Before, they could stay on until you'd tried several times.\n- Starting or ending a sprint keeps your place. Before, it jumped to the top of the chapter, and your next words went there.\n- A new welcome screen the first time Unwip opens on a device: Unwip, \"Write to finish.\", and Start writing, which goes on to the setup.\n- The website: \"One price, every device\", \"US$49, once, yours\", and the comparison now lists grammar and style checks and a Kindle preview. The AI question says there's no MCP support either.\n- Groundwork for launch, switched off: the free trial on every device (30 days of use on computers, 30 days on phones and tablets), the Upgrade button and its reminders. Nothing changes in this version for anyone.\n\nsha256: 769bbd8bd9a3fcb954152cbb78d59b4d1a0b51d4260bcd919a85cec85a72060f",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.41.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.41.zip"
+      "name": "unwip-dev-app-0.48.42.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.42.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.41.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.41.zip.sha256"
+      "name": "unwip-dev-app-0.48.42.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.42.zip.sha256"
     }
   ]
 }
