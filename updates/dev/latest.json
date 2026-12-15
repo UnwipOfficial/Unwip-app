@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.40",
-  "commit": "44e39237cb8c6b15a2d0727d601c4b83fca13527",
-  "name": "Unwip Dev 0.48.40",
-  "body": "# 0.48.40\n\n- The web version's main screen no longer shows the \"Used Unwip at the old address?\" strip.\n\nsha256: 4fd245696978dd7b29a75518207d19657a2591d00ce6803a21e131be8efc6aea",
+  "tag_name": "v0.48.41",
+  "commit": "da2c2ec98fa57916e0b54d8575dbf7961fefa585",
+  "name": "Unwip Dev 0.48.41",
+  "body": "# 0.48.41\n\n- On an iPhone or iPad, pull down from the top of the main screen or the binder to sync now, like refreshing in other apps. It does the same as tapping the Sync button.\n- Groundwork for the App Store app: signing in to Dropbox and syncing with your own server will work inside it. Nothing changes in the web version.\n\nsha256: 270a4765c78e52ff0e621eff2cd7c0353538ee5738d5b355ff64d7b6c9b12af2",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.40.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.40.zip"
+      "name": "unwip-dev-app-0.48.41.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.41.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.40.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.40.zip.sha256"
+      "name": "unwip-dev-app-0.48.41.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.41.zip.sha256"
     }
   ]
 }
