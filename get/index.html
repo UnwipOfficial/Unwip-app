@@ -418,6 +418,17 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
 .brand .slogan{font:italic 400 1rem/1 Georgia, var(--serif, serif);color:var(--muted, #5b6474);margin:0 0 3px 2px;padding:0;align-self:flex-end;text-transform:none;letter-spacing:.01em;white-space:nowrap}
 @media (max-width:560px){.brand .slogan{font-size:.88rem;margin-bottom:2px}}
 @media (max-width:359px){.brand .slogan{display:none}}
+
+/* ---- launch date line and newsletter sign-up ---- */
+.hero .launch-line{display:inline-block;margin:18px auto 0;padding:9px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);font-size:.95rem;color:var(--ink);box-shadow:0 6px 18px -12px rgba(28,42,66,.45)}
+.hero .launch-line b{color:var(--coral)}
+#news .news-lede{max-width:34rem;margin:12px auto 0;color:var(--muted)}
+.news-form{display:flex;gap:10px;max-width:30rem;margin:24px auto 0}
+.news-form input{flex:1;min-width:0;min-height:50px;padding:.7rem 1rem;border-radius:14px;border:2px solid var(--rule);background:var(--panel);color:var(--ink);font:400 1rem/1.2 var(--sans)}
+.news-form input:focus{outline:none;border-color:var(--coral)}
+.news-fine{margin-top:12px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:520px){.news-form{flex-direction:column}.news-form .btn{width:100%}.hero .launch-line{border-radius:14px}}
 </style>
 </head>
 <body>
@@ -452,7 +463,8 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
       <a class="btn" href="#download"><svg aria-hidden="true"><use href="#dl"/></svg>Download Unwip</a>
       <a class="btn ghost" href="#tour">See it work</a>
     </div>
-    <p class="small note">Windows, Mac, iPhone and iPad. One price, every device.<br>Your writing stays with you. No AI. Free until launch, then US$49, once, yours.</p>
+    <p class="small note">Windows, Mac, iPhone and iPad. One price, every device.<br>Your writing stays with you. No AI.</p>
+    <p class="launch-line"><b>Launching Thursday 28 January.</b> Free until then. After that US$49, once, yours, or US$35 early bird until 28 February.</p>
   </div>
 </div>
 
@@ -535,11 +547,24 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
     </div>
   </section>
 
+  <section id="news" class="soft">
+    <div class="wrap center">
+      <h2 class="rv">Hear when it launches</h2>
+      <p class="rv d1 news-lede">One email on launch day with the early bird price, then the odd update when something new lands.</p>
+      <form class="news-form rv d1" action="https://buttondown.com/api/emails/embed-subscribe/unwip" method="post" target="_blank">
+        <label class="sr" for="news-email">Your email</label>
+        <input id="news-email" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+        <button class="btn" type="submit">Sign me up</button>
+      </form>
+      <p class="small news-fine">Sent with Buttondown. You'll get one email to confirm first. Unsubscribe from any email.</p>
+    </div>
+  </section>
+
   <section id="faq">
     <div class="wrap center">
       <h2 class="rv">Questions</h2>
       <div class="faq rv d1">
-        <details><summary>Is it free?</summary><p>Until launch, yes. After that it’s US$49, once. That covers Windows, Mac, iPhone, iPad and the web, on up to 10 devices in your household. Never a subscription. If you helped test Unwip, you keep it free.</p></details>
+        <details><summary>Is it free?</summary><p>Until launch on 28 January, yes. After that it’s US$49, once (US$35 if you buy before 28 February). That covers Windows, Mac, iPhone, iPad and the web, on up to 10 devices in your household. Never a subscription. If you helped test Unwip, your code covers Unwip 1 and all its updates.</p></details>
         <details><summary>Does it use AI?</summary><p>No. Nothing in Unwip writes, rewrites or suggests for you. Spelling, grammar and readability checks follow fixed rules and run on your device. There’s no MCP support either, so AI assistants can’t be plugged into Unwip to read or change your books.</p></details>
         <details><summary>Is my writing private?</summary><p>Yes. Your writing never passes through Unwip. It stays on your devices, and in your own cloud if you connect one. Nothing is used to train AI, and there’s no tracking. If you buy Unwip, the only thing we keep is your licence: your email and which devices use it.</p></details>
         <details><summary>How safe is my writing?</summary><p>Every update has to pass over 150 automated checks before it reaches you. About 50 of them protect your writing: they cut a sync off halfway or close Unwip mid-save, then check every word is still there. When a tester finds a problem, it gets fixed and a check is added so it can’t come back.</p></details>
@@ -766,5 +791,6 @@ var GATED = false;
     <a class="btn ghost" id="mail-outlook" target="_blank" rel="noopener">Outlook.com <small>Hotmail and Live too</small></a>
     <a class="btn ghost" id="mail-app">Email app <small>on this device</small></a></div>
 </dialog>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cd138d6bf549416494cc78c1cec6c47e"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
