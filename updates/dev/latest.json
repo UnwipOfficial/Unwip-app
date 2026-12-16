@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.47",
-  "commit": "b98ae16aef4fe9f4fa3188ce9eb0999832b4e19d",
-  "name": "Unwip Dev 0.48.47",
-  "body": "# 0.48.47\n\n- Typing unwip.app into a browser for the first time now shows the website. If you already use Unwip in your browser, nothing changes.\n- Report a problem \u203a Email it now goes to support@unwip.app, Unwip's new support address.\n\nsha256: d8a6a82d2e9c1a59b16ba60210813bc7415043e3bbe2149d2dbc2f7b404e38f5",
+  "tag_name": "v0.48.48",
+  "commit": "26e12f6ba1d0ff6ba158c6f1cf8d7df8c585169e",
+  "name": "Unwip Dev 0.48.48",
+  "body": "# 0.48.48\n\n- On iPhone and iPad, after pasting from Google Docs you can now choose the book's font and also keep the empty lines. Before, picking one closed the bar.\n- The website shows the launch date, Thursday 28 January, with the early bird price, and has a box to sign up for launch news.\n- The privacy page now covers launch news (sent with Buttondown) and the website's visit counting (Cloudflare Web Analytics, no cookies, website pages only, never the app).\n- Behind-the-scenes infrastructure work.\n\nsha256: 9f9a3ffa50795c716f43b57d98b6606d4bf7cac2e8073c4cd3b5280801a5a6a3",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.47.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.47.zip"
+      "name": "unwip-dev-app-0.48.48.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.48.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.47.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.47.zip.sha256"
+      "name": "unwip-dev-app-0.48.48.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.48.zip.sha256"
     }
   ]
 }
