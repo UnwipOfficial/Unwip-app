@@ -16,7 +16,7 @@ window.UnwipAccount = (function () {
   if (local && window.__UNWIP_ACC_TEST_KEY) SERVER_KEY = window.__UNWIP_ACC_TEST_KEY;
   const STORE_KEY = 'unwip-account';   // this device only, like the server password (Unwip Dev's own copy is "dev:unwip-account")
   const CHECK_EVERY = 30 * 864e5;
-  const KINDS = { 1: 'Beta tester', 2: 'Purchased', 3: 'Founder' };
+  const KINDS = { 1: 'Beta tester', 2: 'Purchased', 3: 'Purchased' };   // 3 was Founder, retired 16 Dec before any were made
 
   // ---- what this device keeps: { token, email, licence, checked }
   let mine = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || {}; } catch { return {}; } })();
@@ -29,7 +29,9 @@ window.UnwipAccount = (function () {
       : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Browser';
   }
   const here = () => { const p = platform(); return p === 'Windows' ? 'this PC' : /^(iPhone|iPad|Mac|Android)$/.test(p) ? 'this ' + p : 'this device'; };
-  const device = () => ({ id: S.deviceId, name: S.device && !/^(iPad|iPhone|Android)$/.test(S.device) ? S.device : platform(), platform: platform() });
+  // only the kind of device goes to the account, never the computer's own name (often the owner's first name; the
+  // privacy page says names like "PC"). Duet's legal check, 16 Dec
+  const device = () => { const p = platform(); return { id: S.deviceId, name: p === 'Windows' ? 'PC' : p, platform: p }; };
 
   async function call(path, body) {
     let r;

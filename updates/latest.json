@@ -1,15 +1,15 @@
 {
-  "tag_name": "v0.48.43",
-  "name": "Unwip 0.48.43",
-  "body": "# 0.48.43\n\n- The window title no longer says Beta.\n- PC and Mac: links in books, Help and exports only open outside Unwip when they're a web page or an email address. A link to a file, a network folder or another program does nothing.\n- PC and Mac: safer updates.\n- The website's questions now include \"How safe is my writing?\"\n- Restore from a backup file now also opens a file holding several books (and Build pieces): each book comes back as its own new book.\n- Help's shortcut list now includes the map keys (send back or bring forward, resize, turn) and the binder's ✎ Edit keys. Every shortcut in Help was checked by pressing it, and a new automatic check keeps them working.\n- The website's Sync section mentions syncing through your own Nextcloud, ownCloud or WebDAV server.\n- Behind-the-scenes infrastructure work.\n\nsha256: 97742008512e409640c3c3392dca92fcdc59287644a32366a6bb54540cb473cc",
+  "tag_name": "v0.48.47",
+  "name": "Unwip 0.48.47",
+  "body": "# 0.48.47\n\n- Typing unwip.app into a browser for the first time now shows the website. If you already use Unwip in your browser, nothing changes.\n- Report a problem \u203a Email it now goes to support@unwip.app, Unwip's new support address.\n- Simpler wording in About Unwip and on the privacy page about what Unwip keeps, which is nothing about you.\n- The privacy page now names Cloudflare (it answers when your device looks up unwip.app, and passes on email sent to support@unwip.app) and Porkbun (getunwip.com sends you on to unwip.app).\n- The privacy page now lists everything Report a problem fills in, and covers spell check on Windows, Send to Google Docs and dictation on Android.\n- The web version no longer listens for books handed over from the old address. Everyone has moved, and the old page is gone.\n- Behind-the-scenes infrastructure work.\n\nsha256: f66f30fc2b283baa502bd3acc03d798b4b86d105a5716f924cba68fe4cdcc110",
   "assets": [
     {
-      "name": "unwip-app-0.48.43.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.43.zip"
+      "name": "unwip-app-0.48.47.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.47.zip"
     },
     {
-      "name": "unwip-app-0.48.43.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.43.zip.sha256"
+      "name": "unwip-app-0.48.47.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.47.zip.sha256"
     }
   ]
 }
