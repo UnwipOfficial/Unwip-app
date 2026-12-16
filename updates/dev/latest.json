@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.46",
-  "commit": "909019a2ab76527fac1457eb59d834588cf02a31",
-  "name": "Unwip Dev 0.48.46",
-  "body": "# 0.48.46\n\n- Simpler wording in About Unwip and on the privacy page about what Unwip keeps, which is nothing about you.\n\nsha256: ead863be2db7f8673fe372b0862944e5bb79dca53d57f1c08ed114bdb072baa1",
+  "tag_name": "v0.48.47",
+  "commit": "b98ae16aef4fe9f4fa3188ce9eb0999832b4e19d",
+  "name": "Unwip Dev 0.48.47",
+  "body": "# 0.48.47\n\n- Typing unwip.app into a browser for the first time now shows the website. If you already use Unwip in your browser, nothing changes.\n- Report a problem \u203a Email it now goes to support@unwip.app, Unwip's new support address.\n\nsha256: d8a6a82d2e9c1a59b16ba60210813bc7415043e3bbe2149d2dbc2f7b404e38f5",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.46.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.46.zip"
+      "name": "unwip-dev-app-0.48.47.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.47.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.46.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.46.zip.sha256"
+      "name": "unwip-dev-app-0.48.47.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.47.zip.sha256"
     }
   ]
 }
