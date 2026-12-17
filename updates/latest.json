@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.49",
-  "name": "Unwip 0.48.49",
-  "body": "# 0.48.49\n\n- Pasting several paragraphs next to a centred chapter title or a scene break no longer centres your text or puts it on the same line as the \"* * *\". Each pasted paragraph keeps its own alignment.\n- New in Manuscript style (side panel, Style): Make text match this style. It takes the font and size that pasted or imported text brought with it off the selected text, this chapter or the whole book. Bold, italics and alignment stay.\n- Saving Manuscript style no longer quietly switches pasted empty lines to \"Take them out\". The setting now has \"Ask each time\", and the bar after a paste offers to keep them again.\n- In the web version, a \"\u2039 Website\" button on the main screen takes you back to unwip.app.\n- Behind-the-scenes infrastructure work.\n\nsha256: 2e3438184a751b4a6635cc5953db0f88e8632af28f565bdbbb30ecff25e14041",
+  "tag_name": "v0.48.50",
+  "name": "Unwip 0.48.50",
+  "body": "# 0.48.50\n\n- Screen video on Windows no longer slows down typing or makes the window flicker while it records. Windows now records the Unwip window itself, so the video also shows the title bar. Videos are at most 1920\u00d71200.\n- Screen video on iPhone and iPad is much sharper: it now uses enough detail for the whole screen, so dark areas no longer go blocky.\n- On iPhone and iPad in the browser, finishing a screen video opens \"Your screen video\" with Save the video\u2026 (your phone's share sheet) and Download instead, and you stay in your book.\n- Behind-the-scenes infrastructure work.\n\nsha256: 1c0ddd2cfbea9b0ecd4ae16c1e9a77fbc64dc4a07559237635bedeb52eae839b",
   "assets": [
     {
-      "name": "unwip-app-0.48.49.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.49.zip"
+      "name": "unwip-app-0.48.50.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.50.zip"
     },
     {
-      "name": "unwip-app-0.48.49.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.49.zip.sha256"
+      "name": "unwip-app-0.48.50.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.50.zip.sha256"
     }
   ],
-  "sig": "HHUWG8e7P3A1K1IE1usdtMaq+teONszsyenIbQgWsK5w704LukPnmSdQTzZwgx+mCW+ZroL8EGIA+Qx4Zkq85g=="
+  "sig": "mRhLKXOHAH6/ltLFsaICimSxn5TPWpBIbZgAd4QOIxLkNzIgW8UXo/s0SF1OJ8b0rso8+dwjXxQ56khiQmzyoQ=="
 }
