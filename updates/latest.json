@@ -1,15 +1,16 @@
 {
-  "tag_name": "v0.48.48",
-  "name": "Unwip 0.48.48",
-  "body": "# 0.48.48\n\n- On iPhone and iPad, after pasting from Google Docs you can now choose the book's font and also keep the empty lines. Before, picking one closed the bar.\n- The website shows the launch date, Thursday 28 January, with the early bird price, and has a box to sign up for launch news.\n- The privacy page now covers launch news (sent with Buttondown) and the website's visit counting (Cloudflare Web Analytics, no cookies, website pages only, never the app).\n- Behind-the-scenes infrastructure work.\n\nsha256: e78917d53bc17ea35feab9f5389848270507441f253e191f2291c373fdbc258a",
+  "tag_name": "v0.48.49",
+  "name": "Unwip 0.48.49",
+  "body": "# 0.48.49\n\n- Pasting several paragraphs next to a centred chapter title or a scene break no longer centres your text or puts it on the same line as the \"* * *\". Each pasted paragraph keeps its own alignment.\n- New in Manuscript style (side panel, Style): Make text match this style. It takes the font and size that pasted or imported text brought with it off the selected text, this chapter or the whole book. Bold, italics and alignment stay.\n- Saving Manuscript style no longer quietly switches pasted empty lines to \"Take them out\". The setting now has \"Ask each time\", and the bar after a paste offers to keep them again.\n- In the web version, a \"\u2039 Website\" button on the main screen takes you back to unwip.app.\n- Behind-the-scenes infrastructure work.\n\nsha256: 2e3438184a751b4a6635cc5953db0f88e8632af28f565bdbbb30ecff25e14041",
   "assets": [
     {
-      "name": "unwip-app-0.48.48.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.48.zip"
+      "name": "unwip-app-0.48.49.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.49.zip"
     },
     {
-      "name": "unwip-app-0.48.48.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.48.zip.sha256"
+      "name": "unwip-app-0.48.49.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.49.zip.sha256"
     }
-  ]
+  ],
+  "sig": "HHUWG8e7P3A1K1IE1usdtMaq+teONszsyenIbQgWsK5w704LukPnmSdQTzZwgx+mCW+ZroL8EGIA+Qx4Zkq85g=="
 }

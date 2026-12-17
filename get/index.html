@@ -427,6 +427,8 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
 .news-form input{flex:1;min-width:0;min-height:50px;padding:.7rem 1rem;border-radius:14px;border:2px solid var(--rule);background:var(--panel);color:var(--ink);font:400 1rem/1.2 var(--sans)}
 .news-form input:focus{outline:none;border-color:var(--coral)}
 .news-fine{margin-top:12px;color:var(--muted)}
+.news-form[hidden]{display:none}
+.news-done{max-width:30rem;margin:24px auto 0;padding:14px 18px;border-radius:14px;background:var(--panel);border:2px solid var(--coral)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:520px){.news-form{flex-direction:column}.news-form .btn{width:100%}.hero .launch-line{border-radius:14px}}
 </style>
@@ -549,14 +551,20 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
 
   <section id="news" class="soft">
     <div class="wrap center">
-      <h2 class="rv">Hear when it launches</h2>
-      <p class="rv d1 news-lede">One email on launch day with the early bird price, then the odd update when something new lands.</p>
-      <form class="news-form rv d1" action="https://buttondown.com/api/emails/embed-subscribe/unwip" method="post" target="_blank">
+      <h2 class="rv">Want to stay in the loop?</h2>
+      <p class="rv d1 news-lede">A quick heads-up on launch day for the discount, then just the occasional newsletter when something cool drops.</p>
+      <form class="news-form rv d1" id="news-form" action="https://buttondown.com/api/emails/embed-subscribe/unwip" method="post" target="_blank">
         <label class="sr" for="news-email">Your email</label>
         <input id="news-email" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
-        <button class="btn" type="submit">Sign me up</button>
+        <button class="btn" type="submit">Yes please</button>
       </form>
-      <p class="small news-fine">Sent with Buttondown. You'll get one email to confirm first. Unsubscribe from any email.</p>
+      <p class="news-done" id="news-done" hidden><b>One last step, honest.</b> A confirmation email is on its way. Check your spam. (A bit offended if it landed in there though.)</p>
+      <p class="small news-fine">Unsubscribe anytime, if you no longer wish to receive cool newsletters.</p>
+      <script>
+      (function(){var f=document.getElementById('news-form'),d=document.getElementById('news-done');if(!f||!window.fetch)return;
+      f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button');b.disabled=true;
+      fetch(f.action,{method:'POST',mode:'no-cors',body:new FormData(f)}).then(function(){f.hidden=true;d.hidden=false;}).catch(function(){b.disabled=false;f.removeAttribute('target');f.submit();});});})();
+      </script>
     </div>
   </section>
 
