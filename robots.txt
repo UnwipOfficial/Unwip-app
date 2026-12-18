@@ -1,0 +1,5 @@
+# unwip.app: everything may be read by search engines. The website is /get/; the bare address is the web app.
+User-agent: *
+Allow: /
+
+Sitemap: https://unwip.app/sitemap.xml
