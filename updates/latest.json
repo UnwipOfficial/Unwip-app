@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.50",
-  "name": "Unwip 0.48.50",
-  "body": "# 0.48.50\n\n- Screen video on Windows no longer slows down typing or makes the window flicker while it records. Windows now records the Unwip window itself, so the video also shows the title bar. Videos are at most 1920\u00d71200.\n- Screen video on iPhone and iPad is much sharper: it now uses enough detail for the whole screen, so dark areas no longer go blocky.\n- On iPhone and iPad in the browser, finishing a screen video opens \"Your screen video\" with Save the video\u2026 (your phone's share sheet) and Download instead, and you stay in your book.\n- Behind-the-scenes infrastructure work.\n\nsha256: 1c0ddd2cfbea9b0ecd4ae16c1e9a77fbc64dc4a07559237635bedeb52eae839b",
+  "tag_name": "v0.48.51",
+  "name": "Unwip 0.48.51",
+  "body": "# 0.48.51\n\n- Screen video: choose the size (720p or 1080p) and the smoothness (30 or 60 frames a second) in the Record window. Your choice is remembered.\n- Saved screen videos can now be skipped through in any video player, including Windows' Media Player.\n- Sigil maker: Rub out takes away the line, circle or dot you tap, anywhere along it, and on a computer it turns red first. A new Parts list shows everything you've drawn, to pick or delete.\n- Sigil maker: Redo sits beside Undo, and Ctrl+Z and Ctrl+Y (Cmd on a Mac) undo and redo.\n- Sigil maker: each part keeps its own symmetry. Pick a part in Parts to change its repeats and mirror, or set them for what you draw next.\n- Sigil maker: the words around the edge can sit at the top, bottom, left or right.\n- Save your own character, place or item sheet and pick it under Start from in any book. A character of the world (Open World) picks its sheet when you make it, and its page has Start from and Save as my sheet.\n- The scene break button is in Focus too, not only Detail and Lore.\n- iPad held upright: one side panel at a time. Opening the left one closes the one on the right.\n- iPad held upright: the sigil, insignia, rune alphabet and stat system pictures stay at the top while you scroll, like the coat of arms.\n- Maps on iPad and iPhone: painted coastlines are smooth instead of stepped, and the soft ripples in the sea are back.\n- Magic system: the picture no longer flickers when you zoom on iPad, and on the Parchment scroll the lines under the prices no longer run into the kinds of magic.\n- Stat system: the status screen no longer flickers while you drag Show at level.\n- iPad: text in the symbol chooser is no longer cut off.\n\nsha256: 185bc486e6c7b0f719a1b5a5c4b9a9dadacf68563e6b38608006a3a6b00d6d88",
   "assets": [
     {
-      "name": "unwip-app-0.48.50.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.50.zip"
+      "name": "unwip-app-0.48.51.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.51.zip"
     },
     {
-      "name": "unwip-app-0.48.50.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.50.zip.sha256"
+      "name": "unwip-app-0.48.51.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.51.zip.sha256"
     }
   ],
-  "sig": "mRhLKXOHAH6/ltLFsaICimSxn5TPWpBIbZgAd4QOIxLkNzIgW8UXo/s0SF1OJ8b0rso8+dwjXxQ56khiQmzyoQ=="
+  "sig": "7CDuy4Rvh6/PKPCUHiVrVGNiCx1ybbUkxEPfS7XGQcs1WupxWy8hGG/7SXqsPz8iUaYMYMJ+Ivr9K6XmoFwczQ=="
 }
