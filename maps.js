@@ -21,6 +21,8 @@ window.UnwipMaps = (function () {
   const FRAMES = { double: 'Double line', simple: 'Single line', thick: 'Thick line', ornate: 'Ornate corners', none: 'No frame' };
   const FRAME_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#3a3a3a"><rect x="3" y="5" width="18" height="14" stroke-width="2"/><rect x="6" y="8" width="12" height="8" stroke-width="1"/></svg>';
   const MARK_ICON = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3 20 12 12 21 4 12z" fill="#ffd36b" stroke="#3a3a3a" stroke-width="1.6"/><circle cx="12" cy="12" r="2.5" fill="#3a3a3a"/></svg>';
+  const SMUDGE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#3a3a3a" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v8M12 4v7M15 5v6M6 9v5c0 4 2.5 7 6.5 7S18 18 18 14v-3" stroke-width="2"/><path d="M3 20c2-1 3-1 4.5 0" stroke-width="1.6" opacity=".6"/></svg>';
+  const SMUDGE_TIP = 'Smudge: rub the map with a finger. The ink under the brush smears the way you drag and the paper picks up a soft grey shade, for a worn, handled look. Rub out takes it off again. Names stay crisp. Brush size below';
   const FOG_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#3a3a3a" stroke-linecap="round"><path d="M3 10c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0" stroke-width="2.2"/></svg>';
   const MARKS = [['waypoint', 'Waypoint'], ['quest', 'Quest'], ['dungeon', 'Dungeon'], ['safe', 'Safe zone'], ['boss', 'Boss'], ['shop', 'Shop'], ['respawn', 'Respawn']];
   const MARQ_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="15" height="12" stroke-dasharray="3 3"/><path d="M13 12l7 7m0-5v5h-5"/></svg>';
@@ -30,11 +32,13 @@ window.UnwipMaps = (function () {
     ['marquee', MARQ_ICON, MARQ_TIP],
     ['land', '🟫', 'Paint land'], ['water', '🌊', 'Water: paint over land to make lakes, bays and rivers (the sea around the land is already water)'],
     ['forest', '🌲', 'Forest: drag to scatter trees'], ['mountain', '⛰️', 'Mountains: drag to place a range'], ['hill', '🏔️', 'Hills: drag to scatter'],
-    ['town', '🏠', 'Town: click to place'], ['city', '🏰', 'City or castle: click to place'], ['tower', '🗼', 'Tower: click to place'], ['ruin', '🏚️', 'Ruins: click to place'],
+    ['town', '🏠', 'Houses and villages: pick one above (house, hut, barn, church, windmill, camp, village, huts), then click to place. Double-click one later to make its town map'], ['city', '🏰', 'Castles and cities: pick one above (castle, fortress, hill fort, citadel, palace, pagoda, temple, pyramid), then click to place'], ['tower', '🗼', 'Towers: pick one above, then click to place'], ['ruin', '🏚️', 'Ruins and old places: pick one above (ruins, castle ruins, broken wall, cave, graveyard, obelisk), then click to place'],
+    ['works', '⚓', 'Ports, mines and crossings: pick one above (harbour, anchorage, shipwreck, mine, bridges, crossroads, dam, oasis, palisade), then click to place'], ['lair', '🗝️', 'Dungeons and strange places: pick one above (dungeon gate, crypt, maze, portal, shrines, standing stones, volcano and more), then click to place'],
     ['road', '〰️', 'Road or path: drag to draw'], ['border', BORDER_ICON, 'Border: drag to draw a dotted border between lands or kingdoms. (For rivers and lakes, paint with 🌊 water)'],
     ['frame', FRAME_ICON, 'Frame: drag out a rectangle to draw a border box, for your own map edge, an inset or a title box. Pick its line style (double, single, thick, ornate) in the list at the top. Drag the corner to resize'],
     ['mark', MARK_ICON, 'Markers: waypoint, quest, dungeon, safe zone, boss, shop, respawn (for LitRPG and game maps). Pick one above, then click'],
     ['fog', FOG_ICON, 'Fog of war: cover what hasn’t been explored yet, and reveal it again as the story goes. Brush size below'],
+    ['smudge', SMUDGE_ICON, SMUDGE_TIP],
     ['pin', '📍', 'Pin: click to mark a place. You can link it to a Places sheet'], ['label', '🔤', 'Label: click to name a region, sea or place']
   ];
 
@@ -198,16 +202,30 @@ window.UnwipMaps = (function () {
     mctx.putImageData(img, 0, 0); landDirty = true; itemsDirty = true;
     // scatter: mountains on the highest ground, forests on middle ground, towns near coasts
     // Replace starts the section again (frames and fog too); Add keeps everything and selects what's new
-    if (!add) { st.stamps = []; st.paths = []; st.labels = []; st.pins = []; st.boxes = []; st.fog = []; fogDirty = true; }
+    if (!add) { st.stamps = []; st.paths = []; st.labels = []; st.pins = []; st.boxes = []; st.fog = []; st.smudge = []; fogDirty = true; }
     const had = { stamps: new Set(st.stamps), paths: st.paths.length, labels: st.labels.length };
     const isLand = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && (add ? fresh[y * MW + x] === 1 : img.data[(y * MW + x) * 4 + 3] > 0);
-    for (let i = 0; i < 2600; i++) {
+    // a few extra dice (owner, 19 Dec): some maps get thick woods, some get mountain chains, some both, some neither
+    const thick = r() < 0.45, chains = r() < 0.6 ? 1 + Math.floor(r() * 3) : 0, woodsAt = thick ? 0.4 : 0.5;
+    for (let i = 0; i < (thick ? 5200 : 2600); i++) {
       const x = Math.floor(r() * MW), y = Math.floor(r() * MH); if (!isLand(x, y)) continue;
       const e = elev[y * MW + x], f = fbm(n2, x / 40, y / 40, 3);
-      if (e > thr + 0.21 && r() < 0.32) st.stamps.push({ k: 'mountain', x: x * K, y: y * K, s: 0.8 + r() * 0.6 });
-      else if (e > thr + 0.14 && r() < 0.18) st.stamps.push({ k: 'hill', x: x * K, y: y * K, s: 0.8 + r() * 0.4 });
-      else if (f > 0.5 && e < thr + 0.16 && r() < 0.7) st.stamps.push({ k: 'tree', x: x * K, y: y * K, s: 0.8 + r() * 0.4 });
+      if (e > thr + 0.21 && r() < (thick ? 0.16 : 0.32)) st.stamps.push({ k: 'mountain', x: x * K, y: y * K, s: 0.8 + r() * 0.6 });
+      else if (e > thr + 0.14 && r() < (thick ? 0.09 : 0.18)) st.stamps.push({ k: 'hill', x: x * K, y: y * K, s: 0.8 + r() * 0.4 });
+      else if (f > woodsAt && e < thr + 0.16 && r() < (thick ? 0.85 : 0.7)) { const tx = x * K, ty = y * K; if (!thick || !st.stamps.some(o => o.k === 'tree' && Math.abs(o.x - tx) < 9 && Math.abs(o.y - ty) < 8)) st.stamps.push({ k: 'tree', x: tx, y: ty, s: 0.8 + r() * 0.4 }); }
     }
+    for (let c = 0; c < chains; c++) {   // a chain: start on high ground and walk in a wandering line, a peak every step
+      let best = null; for (let t = 0; t < 200; t++) { const x = Math.floor(r() * MW), y = Math.floor(r() * MH); if (isLand(x, y) && (!best || elev[y * MW + x] > best[2])) best = [x, y, elev[y * MW + x]]; }
+      if (!best) break;
+      let [x, y] = best, ang = r() * Math.PI * 2; const step = 21 / K, len = 5 + Math.floor(r() * 8);
+      for (let n = 0; n < len; n++) {
+        const xi = Math.round(x), yi = Math.round(y); if (!isLand(xi, yi) || elev[yi * MW + xi] < thr + 0.07) break;
+        st.stamps.push({ k: 'mountain', x: x * K, y: y * K + (r() - 0.5) * 6, s: 0.95 + r() * 0.5 });
+        ang += (r() - 0.5) * 0.7; x += Math.cos(ang) * step; y += Math.sin(ang) * step * 0.55;
+      }
+    }
+    if (!add && (thick || chains)) st.joined = true;   // a new random map with woods or chains starts joined up
+    else if (!add) st.joined = false;
     // rivers: start high, walk downhill to the sea
     for (let k = 0; k < 4; k++) {
       let best = null; for (let t = 0; t < 400; t++) { const x = Math.floor(r() * MW), y = Math.floor(r() * MH); if (isLand(x, y) && (!best || elev[y * MW + x] > best[2])) best = [x, y, elev[y * MW + x]]; }
@@ -227,7 +245,7 @@ window.UnwipMaps = (function () {
       const coast = !isLand(x + 6, y) || !isLand(x - 6, y) || !isLand(x, y + 6) || !isLand(x, y - 6);
       if ((coast || towns.length === 0) && towns.every(([a, b]) => Math.hypot(a - x, b - y) > 45)) towns.push([x, y]);
     }
-    towns.forEach(([x, y], i) => { const nm = name(r); st.stamps.push({ k: i === 0 ? 'city' : 'town', x: x * K, y: y * K, s: 1 }); st.labels.push({ x: x * K, y: y * K + 34, text: nm, k: 'place' }); });
+    towns.forEach(([x, y], i) => { const nm = name(r); st.stamps.push({ k: i === 0 ? 'city' : 'village', x: x * K, y: y * K, s: 1 }); st.labels.push({ x: x * K, y: y * K + 34, text: nm, k: 'place' }); });
     for (let i = 0; i + 1 < towns.length; i += 2) { const [a, b] = towns[i], [c, d] = towns[i + 1]; st.paths.push({ k: 'road', pts: [[a * K, b * K], [(a + c) / 2 * K + (r() - 0.5) * 60, (b + d) / 2 * K + (r() - 0.5) * 60], [c * K, d * K]] }); }
     if (add) {
       // name the new land just above it (or below, if that would sit on another label)
@@ -270,7 +288,19 @@ window.UnwipMaps = (function () {
     const tint = (src, col) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, W, H); return c; };
     const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
     // ripples in the sea, then a dark coastline, then the land
-    for (const [blur, alpha] of [[26, 0.35], [14, 0.45]]) { o.globalAlpha = alpha; o.drawImage(tint(blurred(a, W, H, blur, true), P.seaLine), 0, 0); }
+    if (P.mono) for (const [blur, alpha] of [[26, 0.35], [14, 0.45]]) { o.globalAlpha = alpha; o.drawImage(tint(blurred(a, W, H, blur, true), P.seaLine), 0, 0); }
+    else {
+      // the way printed maps mark a shore (owner, 19 Dec): a soft shallow band, then three fine lines that follow the
+      // coast a little way out, each one fainter. The lines are where a blurred copy of the land crosses three levels.
+      o.globalAlpha = 0.3; o.drawImage(tint(blurred(a, W, H, 18, true), P.seaLine), 0, 0); o.globalAlpha = 1;
+      const bg = blurred(a, W, H, 16, true).getContext('2d', { willReadFrequently: true }), v = bg.getImageData(0, 0, W, H).data;
+      const lines = document.createElement('canvas'); lines.width = W; lines.height = H; const lg = lines.getContext('2d'), li = lg.createImageData(W, H), ld = li.data;
+      const n = parseInt(P.seaLine.slice(1), 16), n2 = parseInt(P.coast.slice(1), 16), mix = sh => Math.round((n >> sh & 255) * 0.6 + (n2 >> sh & 255) * 0.4), cr = mix(16), cg2 = mix(8), cb = mix(0);
+      for (const [T, al] of [[104, 235], [58, 170], [24, 110]]) for (let y = 0; y < H - 1; y++) for (let x = 0, i = y * W * 4 + 3; x < W - 1; x++, i += 4) {
+        const here = v[i] >= T; if (here !== (v[i + 4] >= T) || here !== (v[i + W * 4] >= T)) { ld[i - 3] = cr; ld[i - 2] = cg2; ld[i - 1] = cb; ld[i] = Math.max(ld[i], al); }
+      }
+      lg.putImageData(li, 0, 0); o.drawImage(lines, 0, 0); o.globalAlpha = 0.5; o.drawImage(lines, 0.6, 0.6); o.globalAlpha = 1;
+    }
     o.globalAlpha = 1;
     for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, 2], [-2, 2], [2, -2]]) o.drawImage(tint(a, P.coast), dx, dy);
     o.drawImage(tint(a, P.land), 0, 0);
@@ -280,10 +310,56 @@ window.UnwipMaps = (function () {
     o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
     return out;
   }
+  // world-map markers that come from the symbol set: [symbol, height on the map]. Without the symbol data the older
+  // drawings below are used.
+  const SYM_MARK = { town: ['house', 24], village: ['village', 34], site: ['crossroad', 30], city: ['castle', 44], tower: ['watchtower', 32], ruin: ['ruins', 30] }, symPaths = {};
+  const treeTop = g => { g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(9, -9, 7, 0); g.quadraticCurveTo(0, 4, -7, 0); g.quadraticCurveTo(-9, -9, 0, -12); };
+  // Joined-up forests (owner, 19 Dec): every tree's outline first, then every tree's green on top, so only the outside
+  // edge of a clump keeps its line and the canopy reads as one wood. A few short strokes keep it from looking flat.
+  function forestMass(g, P, list) {
+    const at = (s, f) => { const z = s.s || 1; g.save(); g.translate(s.x, s.y); g.rotate(s.rot || 0); g.scale(z, z); f(); g.restore(); };
+    g.save(); g.strokeStyle = P.ink; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.lineWidth = 1.6; for (const s of list) at(s, () => { g.beginPath(); g.moveTo(0, 1); g.lineTo(0, 6); g.stroke(); });
+    g.lineWidth = 3.4; for (const s of list) at(s, () => { treeTop(g); g.stroke(); });
+    g.fillStyle = P.forest; for (const s of list) at(s, () => { treeTop(g); g.fill(); });
+    g.lineWidth = 1; g.globalAlpha = 0.45; for (const s of list) at(s, () => { g.beginPath(); g.moveTo(1, -8); g.quadraticCurveTo(5.5, -6, 4.5, -1); g.stroke(); });
+    g.restore();
+  }
+  // Joined-up mountains (owner, 19 Dec): peaks that stand close are linked by a ridge that dips between them, so a
+  // row of mountains reads as one range. Each peak links to its two nearest neighbours at most. Drawn before the peaks.
+  function rangeRidges(g, P, list) {
+    const done = new Set();
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    list.forEach((a, i) => {
+      const za = a.s || 1, near = list.map((b, j) => [Math.hypot(b.x - a.x, (b.y - a.y) * 1.8), j]).filter(([d, j]) => j !== i && d < 58 * za).sort((x, y) => x[0] - y[0]).slice(0, 2);
+      for (const [, j] of near) {
+        const key = Math.min(i, j) + '-' + Math.max(i, j); if (done.has(key)) continue; done.add(key);
+        const [l, r] = a.x < list[j].x ? [a, list[j]] : [list[j], a], zl = l.s || 1, zr = r.s || 1;
+        const pl = [l.x - 2 * zl, l.y - 20 * zl], pr = [r.x - 2 * zr, r.y - 20 * zr], fl = l.y + 8 * zl, fr = r.y + 8 * zr;
+        const cx = (pl[0] + pr[0]) / 2, cy = Math.max(pl[1], pr[1]) + (Math.min(fl, fr) - Math.max(pl[1], pr[1])) * 0.62;
+        g.beginPath(); g.moveTo(pl[0], pl[1]); g.quadraticCurveTo(cx - 2, cy + 3, cx, cy); g.quadraticCurveTo(cx + 3, cy, pr[0], pr[1]); g.lineTo(pr[0], fr); g.lineTo(pl[0], fl); g.closePath();
+        g.fillStyle = P.mountain; g.fill(); g.globalAlpha = 0.18; g.fillStyle = P.ink; g.fill(); g.globalAlpha = 1;
+        g.strokeStyle = P.ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(pl[0], pl[1]); g.quadraticCurveTo(cx - 2, cy + 3, cx, cy); g.quadraticCurveTo(cx + 3, cy, pr[0], pr[1]); g.stroke();
+        g.lineWidth = 0.9; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + (Math.min(fl, fr) - cy) * 0.6); g.stroke(); g.globalAlpha = 1;
+      }
+    });
+    g.restore();
+  }
   function stamp(g, s, P) {
     if (s.k[1] === '-') { const m = s.k[0] === 't' ? TW : s.k[0] === 'd' ? DG : null; if (m && m.stamp(g, s, P)) return; if (s.k[0] === 'm') return drawMark(g, s, P); }
     const z = s.s || 1; g.save(); g.translate(s.x, s.y); g.rotate(s.rot || 0); g.scale(z, z); g.lineWidth = 1.6; g.strokeStyle = P.ink; g.lineJoin = 'round';
-    if (s.k === 'tree') { g.fillStyle = P.forest; g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(9, -9, 7, 0); g.quadraticCurveTo(0, 4, -7, 0); g.quadraticCurveTo(-9, -9, 0, -12); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, 1); g.lineTo(0, 6); g.stroke(); }
+    const base = SYM_MARK[s.k], all = window.UnwipSymbolData, sym = base && [s.v && all && all[s.v] ? s.v : base[0], base[1]], data = sym && all && all[sym[0]];   // s.v: the variant picked when it was placed
+    if (data) {   // towns, cities, towers and ruins are drawn from the symbol set (owner, 19 Dec), standing on the spot
+      const k = sym[1] / 512; g.translate(-sym[1] / 2, 9 - sym[1]); g.scale(k, k);
+      const path = symPaths[sym[0]] || (symPaths[sym[0]] = new Path2D(data[4]));
+      g.lineWidth = 3.2 / k; g.strokeStyle = P.land; g.stroke(path); g.fillStyle = P.ink; g.fill(path);
+    }
+    else if (s.k === 'tree') { g.fillStyle = P.forest; treeTop(g); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, 1); g.lineTo(0, 6); g.stroke(); }
+    else if (s.k === 'mountain' && st.joined) {   // a peak in a range: no line along the foot, so neighbours run together
+      g.fillStyle = P.mountain; g.beginPath(); g.moveTo(-18, 8); g.lineTo(-2, -20); g.lineTo(18, 8); g.closePath(); g.fill();
+      g.save(); g.globalAlpha = 0.35; g.fillStyle = P.ink; g.beginPath(); g.moveTo(-2, -20); g.lineTo(18, 8); g.lineTo(3, 8); g.lineTo(3, -6); g.closePath(); g.fill(); g.restore();
+      g.lineCap = 'round'; g.beginPath(); g.moveTo(-18, 8); g.lineTo(-2, -20); g.lineTo(18, 8); g.moveTo(-2, -20); g.lineTo(3, -6); g.lineTo(0, 8); g.stroke();
+    }
     else if (s.k === 'mountain') { g.fillStyle = P.mountain; g.beginPath(); g.moveTo(-18, 8); g.lineTo(-2, -20); g.lineTo(18, 8); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-2, -20); g.lineTo(3, -6); g.lineTo(0, 8); g.stroke(); g.globalAlpha = 0.35; g.fillStyle = P.ink; g.beginPath(); g.moveTo(-2, -20); g.lineTo(18, 8); g.lineTo(3, 8); g.lineTo(3, -6); g.closePath(); g.fill(); }
     else if (s.k === 'hill') { g.beginPath(); g.moveTo(-14, 4); g.quadraticCurveTo(0, -12, 14, 4); g.stroke(); }
     else if (s.k === 'town') { g.fillStyle = P.land; g.beginPath(); g.rect(-7, -6, 14, 10); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, -14); g.lineTo(9, -6); g.closePath(); g.fillStyle = P.pin; g.fill(); g.stroke(); }
@@ -348,6 +424,57 @@ window.UnwipMaps = (function () {
     for (let i = 0; i < 160; i++) { cg.beginPath(); cg.arc(r() * c.width, r() * c.height, 6 + r() * 18, 0, 7); cg.fill(); }
     if (P.mono) { cg.globalAlpha = 0.25; cg.strokeStyle = P.coast; cg.lineWidth = 0.5; cg.beginPath(); for (let x = -c.height; x < c.width; x += 6) { cg.moveTo(x, c.height); cg.lineTo(x + c.height, 0); } cg.stroke(); }
     g.save(); g.globalAlpha = 0.97; g.drawImage(blurred(c, W, H, 6, false), 0, 0); g.restore();
+  }
+  // ---- Smudge (owner, 19 Dec): a finish on top of what's drawn. Each stroke is kept as a line with a width, like fog.
+  // Where a stroke goes, the ink already on the sheet is dragged a little way along it (dab by dab, each dab a faint
+  // copy of what lies just behind), then a soft, streaky grey shade is laid over. A "rub out" stroke takes both away.
+  // Names, pins and frames are drawn afterwards, so they stay sharp.
+  let smudgeShade = null;
+  const smudgeOn = () => (st.smudge || []).some(x => x.on);
+  function smudgeMask(scale) {   // where smudging stands, after the rub-outs: a small black-on-clear sheet
+    const m = document.createElement('canvas'); m.width = Math.ceil(W / scale); m.height = Math.ceil(H / scale); const f = m.getContext('2d');
+    f.scale(1 / scale, 1 / scale); f.lineCap = 'round'; f.lineJoin = 'round'; f.fillStyle = f.strokeStyle = '#000';
+    for (const x of st.smudge) { f.globalCompositeOperation = x.on ? 'source-over' : 'destination-out'; f.lineWidth = x.w; f.beginPath(); if (x.pts.length === 1) { f.arc(x.pts[0][0], x.pts[0][1], x.w / 2, 0, 7); f.fill(); } else { x.pts.forEach((q, i) => i ? f.lineTo(q[0], q[1]) : f.moveTo(q[0], q[1])); f.stroke(); } }
+    return m;
+  }
+  function drawSmudge(g, P) {
+    if (!smudgeOn()) return;
+    const c = g.canvas, m = g.getTransform(), k = Math.hypot(m.a, m.b), mask = smudgeMask(4);
+    const md = mask.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, mask.width, mask.height).data, inMask = (x, y) => { const mx = Math.round(x / 4), my = Math.round(y / 4); return mx >= 0 && my >= 0 && mx < mask.width && my < mask.height && md[(my * mask.width + mx) * 4 + 3] > 80; };
+    // 1. smear the ink along each stroke
+    // (each dab goes through a small scratch sheet: copying the big sheet onto itself made the browser duplicate all
+    // of it every time, which is what made the brush lag: owner, 19 Dec)
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true;
+    const scr = document.createElement('canvas'), sx2 = scr.getContext('2d');
+    let dabs = 0;
+    for (const x of st.smudge) {
+      if (!x.on || x.pts.length < 2) continue;
+      const r = x.w / 2, step = Math.max(3, r * 0.5);
+      for (let i = 1; i < x.pts.length && dabs < 6000; i++) {
+        const a = x.pts[i - 1], b = x.pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d;
+        for (let t = 0; t < d && dabs < 6000; t += step) {
+          const px = a[0] + ux * t, py = a[1] + uy * t; if (!inMask(px, py)) continue; dabs++;
+          const X = px * m.a + m.e, Y = py * m.d + m.f, R = r * k, pull = step * k * 0.8;
+          const sx = Math.round(X - R - ux * pull), sy = Math.round(Y - R - uy * pull), S = Math.ceil(R * 2);
+          if (sx < 0 || sy < 0 || sx + S > c.width || sy + S > c.height) continue;
+          if (scr.width !== S) { scr.width = S; scr.height = S; } else sx2.clearRect(0, 0, S, S);
+          sx2.drawImage(c, sx, sy, S, S, 0, 0, S, S);
+          g.save(); g.beginPath(); g.arc(X, Y, R, 0, 7); g.clip(); g.globalAlpha = 0.2; g.drawImage(scr, Math.round(X - R), Math.round(Y - R)); g.restore();
+        }
+      }
+    }
+    g.restore();
+    // 2. the grey left behind: soft at the edges, streaked the way a thumb leaves it
+    const key = P.ink + JSON.stringify(st.smudge);
+    if (!smudgeShade || smudgeShade.key !== key) {
+    const sh = document.createElement('canvas'); sh.width = mask.width; sh.height = mask.height; const sg = sh.getContext('2d');
+      sg.fillStyle = P.ink; sg.fillRect(0, 0, sh.width, sh.height);
+      const r2 = rng((st.seed || 1) + 404); sg.globalCompositeOperation = 'destination-out'; sg.lineCap = 'round';
+      for (let i = 0; i < sh.width * sh.height / 55; i++) { const x = r2() * sh.width, y = r2() * sh.height, l = 4 + r2() * 14, a = -0.5 + r2() * 0.5; sg.globalAlpha = 0.25 + r2() * 0.5; sg.lineWidth = 0.6 + r2() * 1.6; sg.beginPath(); sg.moveTo(x, y); sg.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); sg.stroke(); }
+      sg.globalAlpha = 1; sg.globalCompositeOperation = 'destination-in'; sg.drawImage(blurred(mask, mask.width, mask.height, 2.5, false), 0, 0);
+      smudgeShade = { key, pic: blurred(sh, W, H, 3, false) };
+    }
+    g.save(); g.globalAlpha = P.mono ? 0.1 : 0.17; g.imageSmoothingEnabled = true; g.drawImage(smudgeShade.pic, 0, 0); g.restore();
   }
   function smoothPath(g, pts) {
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
@@ -450,7 +577,12 @@ window.UnwipMaps = (function () {
     if (bare) { sheet = document.createElement('canvas'); sheet.width = g0.canvas.width; sheet.height = g0.canvas.height; g = sheet.getContext('2d'); g.setTransform(g0.getTransform()); }
     st.paths.forEach((p, i) => { if (!skips(skip, 'path', i)) drawPath(g, p, P); });
     if (isTown()) T.renderUnder(g, P, skip);
-    st.stamps.map((s, i) => [s, i]).sort((a, b) => ((a[0].z || 0) - (b[0].z || 0)) || a[0].y - b[0].y).forEach(([s, i]) => { if (!skips(skip, 'stamp', i)) stamp(g, s, P); });
+    const order = st.stamps.map((s, i) => [s, i]).sort((a, b) => ((a[0].z || 0) - (b[0].z || 0)) || a[0].y - b[0].y).filter(([, i]) => !skips(skip, 'stamp', i));
+    const woods = st.joined ? order.filter(([s]) => s.k === 'tree' && !s.z) : [];
+    if (woods.length) forestMass(g, P, woods.map(([s]) => s));
+    if (st.joined) { const peaks = order.filter(([s]) => s.k === 'mountain' && !s.z).map(([s]) => s); if (peaks.length > 1) rangeRidges(g, P, peaks); }
+    order.forEach(([s]) => { if (!woods.length || s.k !== 'tree' || s.z) stamp(g, s, P); });
+    if (st.smudge && st.smudge.length) drawSmudge(g, P);
     (st.boxes || []).forEach((b, i) => { if (!skips(skip, 'box', i)) drawRectFrame(g, P, b.x, b.y, b.w, b.h, b.f); });
     st.labels.forEach((l, i) => { if (!skips(skip, 'label', i)) drawLabel(g, l, P); });
     st.pins.forEach((p, i) => { if (!skips(skip, 'pin', i)) drawPin(g, p, P); });
@@ -514,6 +646,7 @@ window.UnwipMaps = (function () {
     return c;
   }
 
+  let itemsQ = 1;
   let baseCache = null, itemsCache = null, baseKey = '', quick = null, seaCache = null, ext = { x: 0, y: 0, w: W, h: H };
   const layer = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   // while painting: a quick soft-edged land preview instead of the full coastline treatment
@@ -535,10 +668,15 @@ window.UnwipMaps = (function () {
       if (!seaCache) seaCache = layer(); const sg = seaCache.getContext('2d'); sg.fillStyle = P.sea; sg.fillRect(0, 0, W, H);
     }
     const moving = drawing && drawing.move && drawing.live && sel ? sel : null;
-    if (!itemsCache || itemsDirty) {
+    // Everything placed on the map is drawn onto one sheet and the sheet is shown zoomed. Drawn at map size only, it went
+    // soft when you zoomed in (the ruins marker was a blur: owner, 19 Dec). The sheet is now drawn at up to three times
+    // the size to match the zoom, and drawn again when the zoom passes a step.
+    const wantQ = Math.max(1, Math.min(3, Math.ceil(cam.z * dpr - 0.05)));
+    if (!itemsCache || itemsDirty || wantQ !== itemsQ) {
       ext = contentExtent();
-      if (!itemsCache || itemsCache.width !== ext.w || itemsCache.height !== ext.h) { itemsCache = document.createElement('canvas'); itemsCache.width = ext.w; itemsCache.height = ext.h; }
-      const g = itemsCache.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ext.w, ext.h); g.setTransform(1, 0, 0, 1, -ext.x, -ext.y);
+      const q = Math.max(1, Math.min(wantQ, Math.floor(Math.sqrt(16e6 / (ext.w * ext.h))))); itemsQ = wantQ;
+      if (!itemsCache || itemsCache.width !== ext.w * q || itemsCache.height !== ext.h * q) { itemsCache = document.createElement('canvas'); itemsCache.width = ext.w * q; itemsCache.height = ext.h * q; }
+      const g = itemsCache.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ext.w * q, ext.h * q); g.setTransform(q, 0, 0, q, -ext.x * q, -ext.y * q);
       renderItems(g, P, moving); itemsDirty = false; itemsSkip = moving;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = P.paper; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -551,7 +689,7 @@ window.UnwipMaps = (function () {
       ctx.drawImage(seaCache, 0, 0); ctx.drawImage(quickLand(P), 0, 0, W, H);
     } else ctx.drawImage(baseCache, 0, 0);
     if (moving && moving.tint) { ctx.save(); ctx.globalAlpha = 0.85; ctx.imageSmoothingEnabled = true; ctx.drawImage(moving.tint, drawing.done.x, drawing.done.y, W, H); ctx.restore(); }
-    ctx.drawImage(itemsCache, ext.x, ext.y);
+    ctx.drawImage(itemsCache, ext.x, ext.y, ext.w, ext.h);
     if (itemsSkip) drawOne(ctx, itemsSkip, P);
     // selection and brush outline
     if (sel && sel.type === 'group') drawGroupSel(ctx);
@@ -564,6 +702,7 @@ window.UnwipMaps = (function () {
     if (sel && sel.type === 'box' && st.boxes[sel.i]) { const b = st.boxes[sel.i], hs = 12 / cam.z; ctx.save(); ctx.fillStyle = '#3d7bd9'; ctx.fillRect(b.x + b.w - hs / 2, b.y + b.h - hs / 2, hs, hs); ctx.restore(); }
     if (drawing && drawing.path) drawPath(ctx, drawing.path, P);
     if (tool === 'fog' && fogBare()) { const m = fogShape(); if (m) { ctx.save(); ctx.globalAlpha = 0.16; ctx.imageSmoothingEnabled = true; ctx.drawImage(m, 0, 0, W, H); ctx.restore(); } }
+    if (drawing && drawing.smudge) { ctx.save(); ctx.globalAlpha = drawing.smudge.on ? 0.22 : 0.3; ctx.strokeStyle = drawing.smudge.on ? P.ink : '#3d7bd9'; ctx.lineWidth = drawing.smudge.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); drawing.smudge.pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); if (drawing.smudge.pts.length === 1) ctx.lineTo(drawing.smudge.pts[0][0] + 0.1, drawing.smudge.pts[0][1]); ctx.stroke(); ctx.restore(); }
     if (drawing && drawing.fog) { ctx.save(); ctx.globalAlpha = drawing.fog.on ? 0.45 : 0.6; ctx.strokeStyle = drawing.fog.on ? '#5d5a55' : '#3d7bd9'; ctx.lineWidth = drawing.fog.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); drawing.fog.pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); if (drawing.fog.pts.length === 1) ctx.lineTo(drawing.fog.pts[0][0] + 0.1, drawing.fog.pts[0][1]); ctx.stroke(); ctx.restore(); }
     if (drawing && drawing.box) { const b = norm(drawing.box); drawRectFrame(ctx, P, b.x, b.y, b.w, b.h, b.f); }
     if (drawing && drawing.marq) { const b = norm(drawing.marq); ctx.save(); ctx.fillStyle = 'rgba(61,123,217,0.08)'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = '#3d7bd9'; ctx.lineWidth = 1.5 / cam.z; ctx.setLineDash([6 / cam.z, 4 / cam.z]); ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.restore(); }
@@ -577,7 +716,7 @@ window.UnwipMaps = (function () {
   const BRUSHY = ['land', 'water', 'forest', 'mountain', 'hill'];
   // tools that paint with the round brush: its outline follows the pointer over the map (a mouse, trackpad or pen
   // hovering; a finger only while drawing) and goes when the pointer leaves the map
-  const brushOn = () => BRUSHY.includes(tool) || tool === 'fog' || (isTown() && T.brushy(tool));
+  const brushOn = () => BRUSHY.includes(tool) || tool === 'fog' || tool === 'smudge' || (isTown() && T.brushy(tool));
 
   // ================================================================== TURNING (landmarks, symbols and labels)
   // A selected one gets a round handle above it: drag it round to turn it (snaps to 15° steps; Shift turns freely).
@@ -788,11 +927,12 @@ window.UnwipMaps = (function () {
     if (picking) { if (!inGrp) sel = h; drawing = { move: true, start: p, sx: e.clientX, sy: e.clientY, slop: e.pointerType === 'touch' ? 10 : 4, live: false, done: { x: 0, y: 0 } }; redraw(); return; }
     push();
     if (tool === 'mark') { st.stamps.push({ k: 'm-' + markK, x: p.x, y: p.y, s: 1 }); sel = { type: 'stamp', i: st.stamps.length - 1 }; changed(); schedule(); return; }
+    if (tool === 'smudge') { drawing = { smudge: { on: smudgeAdd, w: brush * K, pts: [[p.x, p.y]] } }; redraw(); return; }
     if (tool === 'fog') { drawing = { fog: { on: fogOn, w: brush * K, pts: [[p.x, p.y]], ...(brushSq ? { sq: 1 } : {}) } }; if (st.fogHide) { st.fogHide = false; syncFogBar(); } changed(); return; }
     if (isTown() && T.pointerDown(p, tool)) return;
     if (tool === 'land' || tool === 'water') { drawing = { brush: true, on: tool === 'land', last: p, before: landCount() }; paint(p.x, p.y, drawing.on); redraw(); return; }
     if (['forest', 'mountain', 'hill'].includes(tool)) { drawing = { scatter: tool === 'forest' ? 'tree' : tool, last: p }; scatter(p); changed(); return; }
-    if (['town', 'city', 'tower', 'ruin'].includes(tool)) { st.stamps.push({ k: tool, x: p.x, y: p.y, s: 1 }); sel = { type: 'stamp', i: st.stamps.length - 1 }; changed(); schedule(); return; }
+    if (VARIANTS[tool]) { const v = VARIANTS[tool][variantAt[tool]] || VARIANTS[tool][0]; st.stamps.push({ k: v[1], v: v[2], x: p.x, y: p.y, s: 1 }); sel = { type: 'stamp', i: st.stamps.length - 1 }; changed(); schedule(); return; }
     if (['road', 'border'].includes(tool)) { drawing = { path: { k: tool, pts: [[p.x, p.y]] } }; return; }
     if (tool === 'pin') { addPin(p); return; }
     if (tool === 'label') { addLabel(p); return; }
@@ -809,7 +949,7 @@ window.UnwipMaps = (function () {
   }
   function scatter(p) {
     const k = drawing.scatter, n = k === 'tree' ? 3 : 1, spread = brush * 1.8;
-    for (let i = 0; i < n; i++) { const x = p.x + (Math.random() - 0.5) * spread, y = p.y + (Math.random() - 0.5) * spread; if (st.stamps.some(s => s.k === k && Math.hypot(s.x - x, s.y - y) < (k === 'mountain' ? 26 : 14))) continue; st.stamps.push({ k, x, y, s: 0.8 + Math.random() * 0.5 }); }
+    for (let i = 0; i < n; i++) { const x = p.x + (Math.random() - 0.5) * spread, y = p.y + (Math.random() - 0.5) * spread; if (st.stamps.some(s => s.k === k && Math.hypot(s.x - x, s.y - y) < (k === 'mountain' ? (st.joined ? 19 : 26) : (st.joined ? 10 : 14)))) continue; st.stamps.push({ k, x, y, s: 0.8 + Math.random() * 0.5 }); }
   }
   function pointerMove(e) {
     const p = world(e); hover = p;
@@ -830,13 +970,14 @@ window.UnwipMaps = (function () {
     }
     if (drawing.move) return;
     if (drawing.box) { drawing.box.x1 = p.x; drawing.box.y1 = p.y; redraw(); return; }
+    if (drawing.smudge) { const l = drawing.smudge.pts[drawing.smudge.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > 5) { drawing.smudge.pts.push([Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]); redraw(); } return; }
     if (drawing.fog) { const l = drawing.fog.pts[drawing.fog.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > 6) { drawing.fog.pts.push([p.x, p.y]); redraw(); } return; }
     if (drawing.turn) { turnTo(p, e.shiftKey); itemsDirty = true; redraw(); return; }
     if (drawing.size && drawing.pts0) { const sh = shape(sel); if (sh) { const k = Math.hypot(p.x - drawing.c.x, p.y - drawing.c.y) / drawing.d0; placePts(sh, drawing.pts0, drawing.c, 0, Math.max(8 / Math.max(8, drawing.R), Math.min(6, k))); } itemsDirty = true; redraw(); return; }
     if (drawing.size) { const o = turnable(sel); if (o) { const k = Math.hypot(p.x - o.x, p.y - o.y) / drawing.d0; if (sel.type === 'label') o.size = Math.round(Math.max(8, Math.min(140, drawing.l0 * k))); else o.s = Math.max(0.3, Math.min(5, +(drawing.s0 * k).toFixed(3))); } itemsDirty = true; redraw(); return; }
     if (drawing.resize) { const b = drawing.resize; b.w = Math.max(30, p.x - b.x); b.h = Math.max(30, p.y - b.y); itemsDirty = true; redraw(); return; }
     if (drawing.brush) { paint(p.x, p.y, drawing.on, drawing.last); drawing.last = p; redraw(); return; }
-    if (drawing.scatter) { if (Math.hypot(p.x - drawing.last.x, p.y - drawing.last.y) > (drawing.scatter === 'mountain' ? 22 : 10)) { drawing.last = p; scatter(p); changed(); } return; }
+    if (drawing.scatter) { if (Math.hypot(p.x - drawing.last.x, p.y - drawing.last.y) > (drawing.scatter === 'mountain' ? (st.joined ? 16 : 22) : 10)) { drawing.last = p; scatter(p); changed(); } return; }
     if (drawing.path) { const l = drawing.path.pts[drawing.path.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > 10) { drawing.path.pts.push([p.x, p.y]); redraw(); } }
   }
   function pointerUp() {
@@ -854,6 +995,7 @@ window.UnwipMaps = (function () {
     }
     if (d.path) { if (d.path.pts.length >= 2) st.paths.push(d.path); else undo.pop(); }
     if (d.fog) { (st.fog = st.fog || []).push(d.fog); fogDirty = true; }
+    if (d.smudge) { if (d.smudge.on || smudgeOn()) (st.smudge = st.smudge || []).push(d.smudge); else undo.pop(); }
     if (d.box) { const b = norm(d.box); if (b.w > 20 && b.h > 20) { st.boxes = st.boxes || []; st.boxes.push(b); sel = { type: 'box', i: st.boxes.length - 1 }; } else undo.pop(); }
     itemsDirty = true; itemsSkip = null; redraw(); if (!d.pan) schedule();
   }
@@ -907,7 +1049,7 @@ window.UnwipMaps = (function () {
   }
   function dblclick(e) {
     const p = world(e), h = hit(p.x, p.y); if (!h) return;
-    if (h.type === 'stamp' && !isTown() && ['town', 'city'].includes(st.stamps[h.i].k) && T) { townFor(st.stamps[h.i]); return; }
+    if (h.type === 'stamp' && !isTown() && ['town', 'village', 'city'].includes(st.stamps[h.i].k) && T) { townFor(st.stamps[h.i]); return; }
     if (h.type === 'label') { push(); addLabel(null, st.labels[h.i]); }
     if (h.type === 'pin') { const pin = st.pins[h.i]; if (pin.placeId && host.inBook && U.findNode(pin.placeId)) { close().then(() => U.openDoc(pin.placeId)); } else { push(); addPin(null, pin); } }
   }
@@ -1003,10 +1145,41 @@ window.UnwipMaps = (function () {
     const clr = $('#mp-clear', view); if (clr) clr.dataset.tip = isDungeon() ? 'Start this floor again from solid rock' : isTown() ? 'Start this town again from empty ground' : 'Start this map section again from empty sea';
   }
   let markK = 'waypoint', fogOn = true;
+  // forests and mountains: each tree and peak on its own (as before), or joined up into woods and ranges
+  function joinOpts(o) {
+    o.classList.remove('hidden');
+    o.innerHTML = `<button type="button" class="chip ${st.joined ? 'on' : ''}" data-jn="1" aria-pressed="${st.joined ? 'true' : 'false'}" title="Trees that touch become one wood and mountains that stand close are linked into a range, across the whole map. Untick it to draw each one on its own">${st.joined ? '✓ ' : ''}Join up woods and ranges</button>`;
+    o.querySelector('[data-jn]').onclick = () => { push(); st.joined = !st.joined; changed(); schedule(); joinOpts(o); };
+  }
   function marqOpts(o) {
     o.classList.remove('hidden');
     o.innerHTML = (isDungeon() ? '' : `<button type="button" class="chip ${takeGround ? 'on' : ''}" data-tg="1" title="Also move the ${isTown() ? 'water' : 'land'} inside the box">Take the ${isTown() ? 'water' : 'land'} too</button>`) + '<span class="mp-opt-h mp-marq-h">Drag a box round things, then drag them to move them together</span>';
     const b = o.querySelector('[data-tg]'); if (b) b.onclick = () => { takeGround = !takeGround; marqOpts(o); };
+  }
+  // The house, city, tower and ruin tools each offer a row of variants from the symbol set (owner, 19 Dec). Each is
+  // [name, kind of marker, symbol]; the kind decides its size and whether a double-click makes a town map. The last one
+  // picked for each tool is remembered while the map is open.
+  const VARIANTS = {
+    town: [['House', 'town', 'house'], ['Hut', 'town', 'hut'], ['Barn', 'town', 'barn'], ['Church', 'town', 'church'], ['Windmill', 'town', 'windmill'], ['Camp', 'town', 'tent'], ['Forest camp', 'town', 'forestcamp'], ['Burrow home', 'town', 'burrow'], ['Shop', 'town', 'shop'], ['Stable', 'town', 'stable'], ['Village', 'village', 'village'], ['Huts', 'village', 'huts']],
+    city: [['Castle', 'city', 'castle'], ['Fortress', 'city', 'fortress'], ['Hill fort', 'city', 'hillfort'], ['Citadel', 'city', 'citadel'], ['Palace', 'city', 'palace'], ['Pagoda', 'city', 'pagoda'], ['Temple', 'city', 'temple'], ['Pyramid', 'city', 'pyramid']],
+    tower: [['Watchtower', 'tower', 'watchtower'], ['Stone tower', 'tower', 'stonetower'], ['Guarded tower', 'tower', 'guardtower'], ['Dark tower', 'tower', 'darktower'], ['Clock tower', 'tower', 'clocktower'], ['Lighthouse', 'tower', 'lighthouse']],
+    works: [['Harbour', 'site', 'harbour'], ['Anchorage', 'site', 'anchor'], ['Shipwreck', 'site', 'shipwreck'], ['Mine', 'site', 'goldmine'], ['Mine cart', 'site', 'minecart'], ['Stone bridge', 'site', 'stonebridge'], ['Rope bridge', 'site', 'ropebridge'], ['Drawbridge', 'site', 'drawbridge'], ['Crossroads', 'site', 'crossroad'], ['Dam', 'site', 'dam'], ['Oasis', 'site', 'oasis'], ['Palisade', 'site', 'palisade']],
+    lair: [['Dungeon gate', 'site', 'dungeongate'], ['Crypt', 'site', 'crypt'], ['Maze', 'site', 'maze'], ['Portal', 'site', 'portal'], ['Secret door', 'site', 'secretdoor'], ['Treasure', 'site', 'lockedchest'], ['Spiked pit', 'site', 'spikypit'], ['Goblin camp', 'site', 'goblincamp'], ['Shrine', 'site', 'shrine'], ['Crystal shrine', 'site', 'crystalshrine'], ['Fire shrine', 'site', 'fireshrine'], ['Altar', 'site', 'altar'], ['Standing stone', 'site', 'menhir'], ['Dolmen', 'site', 'dolmen'], ['Totem', 'site', 'totem'], ['Volcano', 'site', 'volcano']],
+    ruin: [['Ruins', 'ruin', 'ruins'], ['Castle ruins', 'ruin', 'castleruins'], ['Broken wall', 'ruin', 'brokenwall'], ['Cave', 'ruin', 'cave'], ['Graveyard', 'ruin', 'graveyard'], ['Obelisk', 'ruin', 'obelisk']]
+  };
+  const variantAt = { town: 0, city: 0, tower: 0, ruin: 0, works: 0, lair: 0 };
+  function variantOpts(t, o) {
+    o.classList.remove('hidden');
+    const ic = k => (window.UnwipSymbols && window.UnwipSymbols.ui && window.UnwipSymbolData && window.UnwipSymbolData[k]) ? window.UnwipSymbols.ui(k, 16) : '';
+    o.innerHTML = VARIANTS[t].map(([name, , sym], i) => `<button type="button" class="chip mp-var ${variantAt[t] === i ? 'on' : ''}" data-vr="${i}">${ic(sym)}${name}</button>`).join('');
+    o.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { variantAt[t] = +b.dataset.vr; variantOpts(t, o); });
+  }
+  let smudgeAdd = true;
+  function smudgeOpts(o) {
+    o.classList.remove('hidden');
+    o.innerHTML = `<button type="button" class="chip ${smudgeAdd ? 'on' : ''}" data-sm="1">Smudge</button><button type="button" class="chip ${smudgeAdd ? '' : 'on'}" data-sm="0">Rub out</button><span class="mp-opt-sep"></span><button type="button" class="chip" data-sa="clear" ${(st.smudge || []).length ? '' : 'disabled'}>Clear all smudges</button>`;
+    o.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { smudgeAdd = b.dataset.sm === '1'; smudgeOpts(o); });
+    o.querySelector('[data-sa]').onclick = () => { if (!(st.smudge || []).length) return; push(); st.smudge = []; changed(); schedule(); smudgeOpts(o); };
   }
   function syncFogBar() { const o = view && $('#mp-opts', view); if (o && tool === 'fog') commonOpts('fog', o); }
   function commonOpts(t, o) {
@@ -1020,7 +1193,7 @@ window.UnwipMaps = (function () {
   }
   function setTool(t) { tool = t;
     if (sel && sel.type === 'group' && t !== 'select' && t !== 'marquee') sel = null;
-    { const o = view && $('#mp-opts', view); if (o) { if (t === 'mark' || t === 'fog') commonOpts(t, o); else if (t === 'marquee') marqOpts(o); else if (isTown()) T.optionsBar(t, o); else { o.innerHTML = ''; o.classList.add('hidden'); } } } if (t === 'frame' && sel && sel.type === 'box') { sel = null; if (cv) redraw(); } $$('.mp-tool', view).forEach(b => b.classList.toggle('on', b.dataset.t === t)); cv.style.cursor = t === 'select' ? 'default' : 'crosshair'; renderSelBar(); if (cv) redraw(); $('.mp-brush', view).classList.toggle('dim', t === 'fog' ? false : isTown() ? !T.brushy(t) && t !== 'water' : !['land', 'water', 'forest', 'mountain', 'hill'].includes(t)); syncFrameSelect(); }
+    { const o = view && $('#mp-opts', view); if (o) { if (t === 'mark' || t === 'fog') commonOpts(t, o); else if (t === 'smudge') smudgeOpts(o); else if (t === 'marquee') marqOpts(o); else if (isTown()) T.optionsBar(t, o); else if (t === 'forest' || t === 'mountain') joinOpts(o); else if (VARIANTS[t]) variantOpts(t, o); else { o.innerHTML = ''; o.classList.add('hidden'); } } } if (t === 'frame' && sel && sel.type === 'box') { sel = null; if (cv) redraw(); } $$('.mp-tool', view).forEach(b => b.classList.toggle('on', b.dataset.t === t)); cv.style.cursor = t === 'select' ? 'default' : 'crosshair'; renderSelBar(); if (cv) redraw(); $('.mp-brush', view).classList.toggle('dim', t === 'fog' || t === 'smudge' ? false : isTown() ? !T.brushy(t) && t !== 'water' : !['land', 'water', 'forest', 'mountain', 'hill'].includes(t)); syncFrameSelect(); }
   // a small picture of the map, for the Build page
   function thumb() {
     if (!st || !mask) return '';
@@ -1258,7 +1431,7 @@ window.UnwipMaps = (function () {
   }
   // what town.js needs from here
   const shade = (hex, amt) => { const n = parseInt(hex.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(c + (amt > 0 ? (255 - c) * amt : c * amt)))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join(''); };
-  const MOD = {
+  const MOD = { SMUDGE_ICON, SMUDGE_TIP,
     W, H, MW, MH, K, STYLES, U, rng, noise2, fbm, name, shade, blurred,
     get st() { return st; }, get mask() { return mask; }, get mctx() { return mctx; }, get brush() { return brush; },
     paint: (x, y, on, from) => paint(x, y, on, from), push: () => push(), changed: () => changed(), schedule: () => schedule(), redraw: () => redraw(),
