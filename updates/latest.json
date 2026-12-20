@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.56",
-  "name": "Unwip 0.48.56",
-  "body": "# 0.48.56\n\n- Behind-the-scenes infrastructure work.\n\nsha256: 2607e6360b54dee66c19650c01d9364c627b9ed078392ee78a9123431f6c8b23",
+  "tag_name": "v0.48.57",
+  "name": "Unwip 0.48.57",
+  "body": "# 0.48.57\n\n- Undo and Redo buttons in every Build tool: coats of arms, stat systems, rune alphabets, magic systems, skill trees and insignia. Before, only maps and sigils had them, so on an iPad without a keyboard there was no way back. Ctrl+Z and Ctrl+Y work there too.\n- Undo and Redo look the same everywhere now, on every device.\n- Maps on a phone: Undo and Redo sit beside the map's name instead of at the far end of the top bar, and the round and square brush buttons are one above the other so neither is cut off.\n- On a phone, the Write, Play and Build buttons have their icon and word centred.\n- Behind-the-scenes infrastructure work.\n\nsha256: 70c3512532b64e15f11748fd9664e363f9cf1094e2198aa69295b312ec6cf31a",
   "assets": [
     {
-      "name": "unwip-app-0.48.56.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.56.zip"
+      "name": "unwip-app-0.48.57.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.57.zip"
     },
     {
-      "name": "unwip-app-0.48.56.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.56.zip.sha256"
+      "name": "unwip-app-0.48.57.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.57.zip.sha256"
     }
   ],
-  "sig": "VNl9WJaFQnMBL126bYPTJCB46VuKeyYDZO3X6m1EiOMiMHdsZLMeJz5te8AFCqIGy9kTXA1JkR2gnwidWc0LyA=="
+  "sig": "JGY6bsVY3BGnxSloe1S7xkpFLdYGYJFC93eq/H3rMripq070FqBh7vsfO5IuSt3fXjIdve1/WmVik0HNIJMrQw=="
 }
