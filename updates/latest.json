@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.60",
-  "name": "Unwip 0.48.60",
-  "body": "# 0.48.60\n\n- Scene break and chapter header pictures now also go into Word files exported from Preview, Copy for Docs and Send to Google Docs. The Kindle preview shows the header picture too. Standard manuscript format keeps its #.\n- Maps that use icons from game-icons.net now show the credit to include if you post or sell the map, with a Copy credit button, as Build already did. On a phone it stays out of the way and comes up when you copy, save or add the picture to a book. The symbol chooser links to game-icons.net.\n- 56 new symbols for coats of arms, sigils, insignia, magic systems and skill trees, with new sections: Zodiac (all twelve signs), Mystic signs and Legends, plus more beasts, stars and things.\n- Maps have more markers: a tavern, well, campfire and mushroom house in Houses, an elven castle, town gate, tower bridge and arena in Castles, a lone grave and old columns in Ruins, and a new Wild places tool with a mountain cave, swamp, waterfall, island, sea serpent and a ship at sea.\n- Coats of arms can have a gold or silver rim, or no edge at all.\n- Made by you: the coats of arms, sigils, insignias and runes you make can now go inside your other pieces (a coat of arms on a sigil, a sigil on an insignia) and onto maps with the new Your emblems tool. They stay linked, so changing the original changes everywhere it's used. A piece can't be put inside itself, even by way of another piece.\n- If a piece used elsewhere is deleted, the spot it filled shows an empty outline until you put something else there, and everything else stays as it was.\n- Your pieces can sit in a frame wherever you use them: a crest frame, a standard, a name scroll with the piece's name, a cartouche, a laurel wreath, a leaf oval, a pale outline, or pressed into a wax seal. Wax comes in seven colours or any colour you pick, with the piece pressed in, or in gold or silver. On a map, double-click an emblem to change its frame.\n- Behind-the-scenes infrastructure work.\n\nsha256: 3bea917502f2e36566ff7bb5f137878bd3bf78ec01a662972117401917d8367f",
+  "tag_name": "v0.48.61",
+  "name": "Unwip 0.48.61",
+  "body": "# 0.48.61\n\n- Name ideas: the styles are now one drop-down instead of two rows of buttons.\n- The timeline shows every day to the end of the month, and adds the next month when you scroll to the end.\n- An empty timeline now just says what to add, and no longer shows a typing cursor over it.\n- On a PC or Mac, the sync button by the book's name shows Dropbox's mark when the book is in Dropbox, and a computer when it's only on this computer.\n- On iPhone, iPad and the web, the Dropbox button now shows Dropbox's logo.\n- New icons on the main buttons: Write, Play, Build, Spark, Sprint, Revise, Outline, Timeline, Lore, your manuscript, your streak and your daily goal.\n- Behind-the-scenes infrastructure work.\n\nsha256: 75c9c84af82fa0c07cfb802f8da7ff446858edaa9124155c253a7e51ae2c28a8",
   "assets": [
     {
-      "name": "unwip-app-0.48.60.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.60.zip"
+      "name": "unwip-app-0.48.61.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.61.zip"
     },
     {
-      "name": "unwip-app-0.48.60.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.60.zip.sha256"
+      "name": "unwip-app-0.48.61.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.61.zip.sha256"
     }
   ],
-  "sig": "BxYKX3kNQvEHnjM8zFSXR+ZXPDreD2j0EZmntphx26Jyva/iRGLYtPA5YLnkLW8CKUSKg0kxv1V507GrMFdXKQ=="
+  "sig": "UP9n3Ss42IrHVusajwy++OAydWKEq8pV5Cvgkkd9ABBXa5E95Zi5OCQYm8diZveEArRPzXuttz2rQ8KB63/NsA=="
 }
