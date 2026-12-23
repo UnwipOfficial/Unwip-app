@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.62",
-  "commit": "333894700260ea07f21ce8b9bea5e8fec62eda6d",
-  "name": "Unwip Dev 0.48.62",
-  "body": "# 0.48.62\n\n- A timeline for a book set before 1970 no longer runs on to January 1970, which made it slow and could freeze it in Safari.\n- PC and Mac: a chapter whose file can't be read (held by a sync app, or online-only while you're offline) no longer opens as a blank page that could be typed over. It stays shut and says so.\n- PC and Mac: a backup carries on past a chapter it can't copy, and says which chapter it left out.\n- PC and Mac: the other version Dropbox keeps when two devices change a chapter is now found whatever language Dropbox is set to.\n- Mac: the Control key no longer sets off Unwip's shortcuts (Command does), Command+Backspace sends the selected binder row to the Trash, and Help shows keys the Mac way.\n- Each book's card now shows three marks: synced, backed up, and on this device. Hover or tap them for the details.\n- Settings saves as you change it, and its eleven sections are now five.\n- Focus and Detail have icons, and Recently updated documents has a bookmark instead of a second clock.\n- The tour counts its steps correctly, points at Go to or do when it's tucked into the \u22ef menu, and no longer mentions Lore on a phone.\n- Shorter explanations in a few places.\n- A long book title with an emoji in it can no longer make a folder that a Mac or Dropbox refuses.\n- A new symbol in Build: a broom.\n\nsha256: 9f2d968a5a663ff26d6bb94151cf016a9502915c6297111b7dc900e9b5fbb682",
+  "tag_name": "v0.48.63",
+  "commit": "f4bd8aee75a1e6f329ff234723cca4d66b9a4cbb",
+  "name": "Unwip Dev 0.48.63",
+  "body": "# 0.48.63\n\n- Behind-the-scenes infrastructure work.\n\nsha256: be9334cd9f5b6d6908acb16123295224544a590d6b0374d7f55e3ab13032e1ba",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.62.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.62.zip"
+      "name": "unwip-dev-app-0.48.63.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.63.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.62.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.62.zip.sha256"
+      "name": "unwip-dev-app-0.48.63.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.63.zip.sha256"
     }
   ]
 }
