@@ -709,8 +709,8 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
           <h2>The Road so far</h2>
           <p class="lede" style="margin:14px 0 22px">As a LitRPG author, I liked the idea of following the dev log like a series of quests, with every patch and update being represented as a marker on the map.</p>
           <div class="log-stats">
-            <div><b>313</b><span>updates so far</span></div>
-            <div><b>365</b><span>fixes written up</span></div>
+            <div><b>314</b><span>updates so far</span></div>
+            <div><b>385</b><span>fixes written up</span></div>
             <div><b>216</b><span>safety checks before every release</span></div>
             <div><b>0</b><span>AI in the app</span></div>
           </div>
@@ -723,11 +723,11 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
         <figcaption>Drawn in Unwip’s own map maker. Drag to move, pinch to zoom, press a stop.</figcaption>
       </figure>
       <div class="log-latest rv">
-        <h3>Latest update: 0.48.61</h3>
+        <h3>Latest update: 0.48.62</h3>
         <ul>
-          <li>Name ideas: the styles are now one drop-down instead of two rows of buttons.</li>
-          <li>The timeline shows every day to the end of the month, and adds the next month when you scroll to the end.</li>
-          <li>An empty timeline now just says what to add, and no longer shows a typing cursor over it.</li>
+          <li>A timeline for a book set before 1970 no longer runs on to January 1970, which made it slow and could freeze it in Safari.</li>
+          <li>PC and Mac: a chapter whose file can't be read (held by a sync app, or online-only while you're offline) no longer opens as a blank page that could be typed over.</li>
+          <li>PC and Mac: a backup carries on past a chapter it can't copy, and says which chapter it left out.</li>
         </ul>
       </div>
     </div>
