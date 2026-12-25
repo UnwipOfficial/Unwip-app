@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.63",
-  "commit": "f4bd8aee75a1e6f329ff234723cca4d66b9a4cbb",
-  "name": "Unwip Dev 0.48.63",
-  "body": "# 0.48.63\n\n- Behind-the-scenes infrastructure work.\n\nsha256: be9334cd9f5b6d6908acb16123295224544a590d6b0374d7f55e3ab13032e1ba",
+  "tag_name": "v0.48.64",
+  "commit": "068c3a57e323a1aa7d2dacdf5dc85ef3d051d747",
+  "name": "Unwip Dev 0.48.64",
+  "body": "# 0.48.64\n\n- Preview and export now has a check for leftovers, right above the Export button: possible typos, names spelled almost right, doubled words, notes to yourself like TK, empty chapters, comments, tracked changes and missing title or copyright pages. Go to it takes you there, and Ignore is remembered with the book. It never stops an export.\n- The check only uses names from the book you're exporting, never from another book in the same series.\n- About 600 common fantasy and LitRPG words (mana, qi, grimoire, respawn and more) no longer count as mistakes: in the check, in autocorrect, and in the red underlines on a PC or Mac.\n\nsha256: 34fa95552ea9d5b6db6bd302ea5311c9c8772071e9eb8a74bc27734bc57a1822",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.63.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.63.zip"
+      "name": "unwip-dev-app-0.48.64.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.64.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.63.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.63.zip.sha256"
+      "name": "unwip-dev-app-0.48.64.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.64.zip.sha256"
     }
   ]
 }
