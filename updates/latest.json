@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.64",
-  "name": "Unwip 0.48.64",
-  "body": "# 0.48.64\n\n- Preview and export now has a check for leftovers, right above the Export button: possible typos, names spelled almost right, doubled words, notes to yourself like TK, empty chapters, comments, tracked changes and missing title or copyright pages. Go to it takes you there, and Ignore is remembered with the book. It never stops an export.\n- The check only uses names from the book you're exporting, never from another book in the same series.\n- About 600 common fantasy and LitRPG words (mana, qi, grimoire, respawn and more) no longer count as mistakes: in the check, in autocorrect, and in the red underlines on a PC or Mac.\n\nsha256: 6d1bfb81c207fc866490063e9bab5134e3f38283f28d16a3a18197d428c18aa7",
+  "tag_name": "v0.48.65",
+  "name": "Unwip 0.48.65",
+  "body": "# 0.48.65\n\n- Saving on a Mac with your books in Dropbox: a save could fail with \"Not saved yet\" when its temporary file disappeared part-way. Each save now has its own file, and it's written again if that happens. The button on that message is readable in the dark theme too.\n- Letter animations on an iPhone and iPad land on the line you're typing, not up by the top bar.\n- On a phone, Open in \"Changed on your other device\" brings the chapter up.\n- Key sounds and chimes stay quiet when an iPhone or iPad is on silent. Read aloud can still be heard.\n- The first setup screen keeps clear of the clock on an iPhone.\n- Behind-the-scenes infrastructure work.\n\nsha256: 16b0b591a4afbc32a8e653b3fc3dc28a38c6238d4678f1b122e15055ff64a621",
   "assets": [
     {
-      "name": "unwip-app-0.48.64.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.64.zip"
+      "name": "unwip-app-0.48.65.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.65.zip"
     },
     {
-      "name": "unwip-app-0.48.64.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.64.zip.sha256"
+      "name": "unwip-app-0.48.65.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/packages/unwip-app-0.48.65.zip.sha256"
     }
   ],
-  "sig": "v4tErbdFcHmKiwApmAo9+GC0RgN3OYVXogvMwf2joUVlZt3feSDaQm1YqmoWFktXuOQ36eOcs4a7Z1snKjq0uw=="
+  "sig": "vTsyecLeP27CIlI9D30XJC+87QIIzD8dwvZ6CSHjoNehSiQ7PU1tUXwAWbl73acI1JRCeKSP+VDGRoNJpUul9A=="
 }

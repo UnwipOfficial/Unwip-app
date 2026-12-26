@@ -709,9 +709,9 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
           <h2>The Road so far</h2>
           <p class="lede" style="margin:14px 0 22px">As a LitRPG author, I liked the idea of following the dev log like a series of quests, with every patch and update being represented as a marker on the map.</p>
           <div class="log-stats">
-            <div><b>316</b><span>updates so far</span></div>
-            <div><b>387</b><span>fixes written up</span></div>
-            <div><b>235</b><span>safety checks before every release</span></div>
+            <div><b>317</b><span>updates so far</span></div>
+            <div><b>395</b><span>fixes written up</span></div>
+            <div><b>238</b><span>safety checks before every release</span></div>
             <div><b>0</b><span>AI in the app</span></div>
           </div>
         </div>
@@ -723,11 +723,11 @@ dialog.lightbox .lb-x{position:fixed;top:calc(14px + env(safe-area-inset-top,0px
         <figcaption>Drawn in Unwip’s own map maker. Drag to move, pinch to zoom, press a stop.</figcaption>
       </figure>
       <div class="log-latest rv">
-        <h3>Latest update: 0.48.64</h3>
+        <h3>Latest update: 0.48.65</h3>
         <ul>
-          <li>Preview and export now has a check for leftovers, right above the Export button: possible typos, names spelled almost right, doubled words, notes to yourself like TK, empty chapters, comments, tracked changes and missing title or copyright pages.</li>
-          <li>The check only uses names from the book you're exporting, never from another book in the same series.</li>
-          <li>About 600 common fantasy and LitRPG words (mana, qi, grimoire, respawn and more) no longer count as mistakes: in the check, in autocorrect, and in the red underlines on a PC or Mac.</li>
+          <li>Saving on a Mac with your books in Dropbox: a save could fail with "Not saved yet" when its temporary file disappeared part-way.</li>
+          <li>Letter animations on an iPhone and iPad land on the line you're typing, not up by the top bar.</li>
+          <li>On a phone, Open in "Changed on your other device" brings the chapter up.</li>
         </ul>
       </div>
     </div>
@@ -827,7 +827,7 @@ var GATED = false;
     win: { title: 'Unwip for Windows', body: '<p>Unwip installs itself with shortcuts on your Desktop and in the Start menu, then keeps itself up to date. The first launch downloads about 110 MB, so you need an internet connection once.</p>',
       buttons: btn('windows', 'Download for Windows', '', 1), after: '<p class="small" style="margin-top:12px">If Windows says “Windows protected your PC”, choose <b>More info</b>, then <b>Run anyway</b>.</p>',
       tile: '<h3>Windows</h3><p>The full app. Installs itself and keeps itself up to date. The first launch downloads about 110 MB. If Windows says “Windows protected your PC”, choose <b>More info</b>, then <b>Run anyway</b>.</p><div class="btn-row">' + btn('windows', 'Download', '', 1) + '</div>' },
-    mac: { title: 'Unwip for Mac', body: '<p>The full app, for macOS 10.15 or later. It keeps itself up to date. Not sure which to choose? Apple menu › <b>About This Mac</b>: “Chip: Apple M…” means Apple chip.</p>',
+    mac: { title: 'Unwip for Mac', body: '<p>The full app, for macOS 10.15 or later. It keeps itself up to date. Not sure which to choose? Apple menu › <b>About This Mac</b>: “Chip: Apple” and a name (M4, A18 Pro…) means Apple chip.</p>',
       buttons: btn('macArm', 'Mac with Apple chip', '', 1) + btn('macIntel', 'Mac with Intel', 'ghost', 1),
       after: '<ol><li>Unzip the download and drag <b>Unwip</b> into Applications.</li><li>Double-click it. macOS says it can’t check it: click <b>Done</b>.</li><li>Open System Settings › Privacy &amp; Security, click <b>Open Anyway</b> and enter your password. Once only.</li></ol><p class="small" style="margin-top:10px">Rather not download? Open Unwip in Safari and choose File › Add to Dock.</p>',
       tile: '<h3>Mac</h3><p>The full app. First open: System Settings › Privacy &amp; Security › Open Anyway.</p><div class="btn-row">' + btn('macArm', 'Apple chip', '', 1) + btn('macIntel', 'Intel', 'ghost', 1) + '</div>' },
