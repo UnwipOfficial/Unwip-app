@@ -174,8 +174,28 @@ window.UnwipSysBox = (function () {
     else body = sp ? esc(sp.body) : inner;
     return `<div class="sysbox" style="${box}">${body}</div>`;
   }
-  // Royal Road: the style for the table cell that holds the message(s)
-  const rrCell = text => { const id = lookId() === 'today' ? null : lookId(); return id ? `${plainBox(id, kindOf(text))} padding: 8px 12px;` : ''; };
+  // Royal Road, "The look from my book": the box as it looks on your page now, light or dark (owner, 27 Dec: the copy had
+  // a light, full-width box where his page showed dark pills). Read back from the look's own page styles, then only the
+  // borders, rounding, one solid background, colour and a plain font are kept. The background and the words' colour are
+  // always set together, so the box reads the same on Royal Road's light and dark pages.
+  // fit: 'right' or 'left' for a look that hugs its words, else ''.
+  const hex = (v, base) => { const m = String(v || '').match(/[\d.]+/g); if (!m || !/^rgb/.test(v)) return v || ''; const al = m[3] === undefined ? 1 : +m[3]; if (!al) return '';
+    const bb = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16)); return '#' + [0, 1, 2].map(i => Math.round(+m[i] * al + bb[i] * (1 - al)).toString(16).padStart(2, '0')).join(''); };
+  const TODAY = 'border: 1px solid rgba(80,140,230,.55); border-left: 4px solid rgba(80,140,230,.85); border-radius: 6px; background-color: rgba(80,140,230,.08); font-family: monospace;';   // the Blue box, as style.css draws it
+  function rrBox(text) {
+    const id = lookId();
+    const dark = document.documentElement.dataset.theme === 'dark', base = dark ? '#1c1d21' : '#ffffff', p = document.createElement('p');
+    p.style.cssText = id === 'today' ? TODAY : edCSS(id, kindOf(text), dark); const st = p.style, out = [];
+    const side = k => { const v = st.getPropertyValue(k); return v && !/^(none|0px)/.test(v) ? v.replace(/rgba?\([^)]*\)/g, c => hex(c, base)) : ''; };
+    const sides = ['top', 'right', 'bottom', 'left'].map(k => side('border-' + k));
+    if (sides[0] && sides.every(v => v === sides[0])) out.push(`border: ${sides[0]}`); else ['top', 'right', 'bottom', 'left'].forEach((k, i) => { if (sides[i]) out.push(`border-${k}: ${sides[i]}`); });
+    if (st.borderRadius) out.push(`border-radius: ${st.borderRadius}`);
+    const grad = (st.backgroundImage || '').match(/rgba?\([^)]*\)|#[0-9a-f]{6}/i), solid = hex(st.backgroundColor, base), bg = /^#/.test(solid) ? solid : (grad ? hex(grad[0], base) : '');
+    if (bg) out.push(`background-color: ${bg}`, `color: ${hex(st.color, base) || (dark ? '#eef0f5' : '#25231f')}`);
+    const f = st.fontFamily || ''; if (f && f !== 'inherit') out.push(`font-family: ${/mono/i.test(f) ? 'monospace' : /sans/i.test(f) ? 'sans-serif' : 'serif'}`);
+    if (st.fontStyle === 'italic') out.push('font-style: italic'); if (st.textAlign === 'center') out.push('text-align: center');
+    return { td: out.join('; ') + '; padding: 8px 14px;', fit: (LOOKS[id] && LOOKS[id].fit) || '' };
+  }
 
   // ---- a sample for Settings (the look as it shows while writing)
   const SAMPLE = ['[Level Up! You are now Level 5]', '[Skill gained: Steady Guard (Rank I)]', '[Warning: Your lantern oil is running low]', '[Quest: Return the ferryman’s bell]'];
@@ -192,5 +212,5 @@ window.UnwipSysBox = (function () {
 
   U.on('project', () => { loadSkills().then(apply); });
   setTimeout(() => { apply(); loadSkills().then(apply); }, 0);
-  return { cfg, book, BOOK_KEYS, LOOKS, KEYS, KIND_NAMES, COL, LIT, OWN_OPTS, SWATCHES, DEF_SYM, kindOf, split, lookId, active, splitOn, own, apply, classesFor, ebookHTML, rrCell, sampleHTML, symFor, symSVG, symPath, loadSkills, skillSym, _css: css };
+  return { cfg, book, BOOK_KEYS, LOOKS, KEYS, KIND_NAMES, COL, LIT, OWN_OPTS, SWATCHES, DEF_SYM, kindOf, split, lookId, active, splitOn, own, apply, classesFor, ebookHTML, rrBox, sampleHTML, symFor, symSVG, symPath, loadSkills, skillSym, _css: css };
 })();

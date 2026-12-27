@@ -39,7 +39,7 @@
         const filled = [...box.querySelectorAll('p')].some(p => { const b = p.querySelector('b'); const rest = (b ? p.textContent.slice(b.textContent.length) : p.textContent).trim(); return rest && rest !== (it.title || '').trim(); });
         if (filled && !await U.confirmBox(`Start from ${esc(c.title.replace(/^★ /, ''))}?`, 'This page has writing on it. It will be replaced by the new sheet (Undo with Ctrl+Z straight after, while the page is open).', 'Replace it')) return;
         const nameF = c.fields.find(f => /\bname\b/i.test(f));
-        const html = c.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameF ? esc(it.title || '') : ''}</p>`).join('') + c.sections.map(x => `<h2>${esc(x)}</h2><p><br></p>`).join('');
+        const html = c.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameF ? esc(it.title || '') : ''}</p>`).join('') + c.sections.map(x => U.sheetHead(x) + '<p><br></p>').join('');
         box.focus(); const r = document.createRange(); r.selectNodeContents(box); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
         if (!document.execCommand('insertHTML', false, html)) box.innerHTML = html;
         it.data.html = box.innerHTML; ctx.changed();
@@ -47,7 +47,7 @@
       const sv = $('#bp-savesheet', main);
       if (sv) sv.onclick = async () => {
         const fields = [...box.querySelectorAll('p > b:first-child')].map(b => b.textContent.replace(/:\s*$/, '').trim()).filter(Boolean);
-        const sections = [...box.querySelectorAll('h1, h2, h3')].map(h => h.textContent.trim()).filter(Boolean);
+        const sections = [...box.querySelectorAll('h1, h2, h3')].map(h => U.headName(h.textContent)).filter(Boolean);
         if (!fields.length && !sections.length) { U.toast('Add some fields (a bold label like <b>Weapon:</b>) or headings first, then save them as your sheet.'); return; }
         const body = document.createElement('div');
         body.innerHTML = `<p class="hint">Saves the fields and headings of this page (not what's written in them), to start other characters from, here and in any book.</p><div class="field"><label>Name</label><input type="text" id="bp-sheetname" maxlength="60" placeholder="e.g. My fantasy sheet"></div><p class="hint">Fields: ${esc(fields.join(', ') || 'none')}<br>Headings: ${esc(sections.join(', ') || 'none')}</p>`;

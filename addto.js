@@ -1,5 +1,5 @@
-// Unwip - "Add to…" for words picked in a chapter. From the selection bar, the PC right-click menu and Ctrl+K, at Detail
-// and Lore: put the words on a character, place or thing page (under one of its headings), start a timeline event from
+// Unwip - "Add to…" for words picked in a chapter. From the selection bar, the PC right-click menu and Ctrl+K, at every
+// level: make a name its own character, place or thing page; put the words on a character, place or thing page (under one of its headings), start a timeline event from
 // them, and at Lore also a character sheet's gear or the Story Bible. Phones keep the plain writing view, so not there.
 window.UnwipAddTo = (function () {
   'use strict';
@@ -20,8 +20,12 @@ window.UnwipAddTo = (function () {
   function menu(at, words) {
     closeMenu();
     const text = clean(words); if (!text || !S.project) return;
-    const lore = U.level() >= 2;
-    const items = [['page', 'A character, place or thing page'], ['event', 'A new timeline event']];
+    const lore = U.level() >= 2, items = [];
+    // a name (not a passage): a page of its own, there and then (owner, 27 Dec)
+    const name = text.replace(/^[\s"“”'‘’(\[]+|[\s"“”'‘’)\].,;:!?…]+$/g, '');
+    if (name && name.length <= 60 && name.split(/\s+/).length <= 5 && !/[.!?]\s/.test(name)) for (const [kind, , label] of KINDS) if (S.project.binder.some(r => r.kind === kind)) items.push(['new:' + kind, `${label}: ${name}`]);
+    items.push(['page', items.length ? 'A page you already have…' : 'A character, place or thing page']);
+    if (U.level() >= 1) items.push(['event', 'A new timeline event']);
     if (lore && window.UnwipCharSheet) items.push(['sheet', 'A character sheet (gear)']);
     if (lore && window.UnwipBible) items.push(['bible', 'The Story Bible']);
     menuEl = document.createElement('div'); menuEl.className = 'addto-menu'; menuEl.setAttribute('role', 'menu');
@@ -32,7 +36,7 @@ window.UnwipAddTo = (function () {
     menuEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
     menuEl.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
     menuEl.addEventListener('mousedown', e => e.preventDefault());
-    menuEl.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; closeMenu(); run(b.dataset.k, text); });
+    menuEl.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; closeMenu(); run(b.dataset.k, text, name); });
     setTimeout(() => { const f = menuEl && menuEl.querySelector('button'); if (f) f.focus({ preventScroll: true }); }, 0);
   }
   document.addEventListener('mousedown', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
@@ -42,11 +46,20 @@ window.UnwipAddTo = (function () {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const bs = [...menuEl.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
   }, true);
 
-  function run(k, text) {
+  function run(k, text, name) {
+    if (k.startsWith('new:')) return newPage(k.slice(4), name);
     if (k === 'page') return toPage(text);
     if (k === 'event') return toEvent(text);
     if (k === 'sheet') return window.UnwipCharSheet.addFrom(text);
     if (k === 'bible') return window.UnwipBible.addFact(text);
+  }
+
+  // the page is made and you stay in the chapter; the name completes as you type from then on
+  async function newPage(kind, name) {
+    const root = S.project.binder.find(r => r.kind === kind); if (!root) return;
+    const r = await U.quickSheet(name, root); if (!r) return;
+    const what = { characters: 'character', places: 'place', items: 'thing' }[kind], go = () => U.openDoc(r.id, { nav: true });
+    U.toastAction(r.existed ? `<b>${esc(name)}</b> already has a page.` : `Made a ${what} page for <b>${esc(name)}</b>. The name now completes as you type.`, 'Open it', go, 8000);
   }
 
   // ---- a new timeline event, from the words, linked to this chapter, with the characters named in them
@@ -60,7 +73,7 @@ window.UnwipAddTo = (function () {
   async function headingsOf(id) {
     const html = (S.unsaved && S.unsaved[`${S.slug}:${id}`]) ?? await api.loadDoc(S.slug, id).catch(() => '');
     const box = document.createElement('div'); box.innerHTML = html || '';
-    return { html: html || '', heads: [...box.querySelectorAll('h1, h2, h3')].map(h => h.textContent.trim()).filter(Boolean) };
+    return { html: html || '', heads: [...box.querySelectorAll('h1, h2, h3')].map(h => U.headName(h.textContent)).filter(Boolean) };
   }
   async function toPage(text) {
     const list = pages(), chs = chapters(), here = chs.findIndex(c => c.id === S.docId);
@@ -78,7 +91,7 @@ window.UnwipAddTo = (function () {
       body.querySelector('#at-name-f').hidden = !isNew;
       const my = ++token;
       let heads = [];
-      if (isNew) { const root = S.project.binder.find(r => r.kind === sel.value.slice(4)); const box = document.createElement('div'); box.innerHTML = U.pageTemplate(root); heads = [...box.querySelectorAll('h2')].map(h => h.textContent.trim()); }
+      if (isNew) { const root = S.project.binder.find(r => r.kind === sel.value.slice(4)); const box = document.createElement('div'); box.innerHTML = U.pageTemplate(root); heads = [...box.querySelectorAll('h2')].map(h => U.headName(h.textContent)); }
       else heads = (await headingsOf(sel.value)).heads;
       if (my !== token) return;
       const keep = under.value, best = heads.find(h => /^notes?$/i.test(h)) || '';
@@ -106,7 +119,7 @@ window.UnwipAddTo = (function () {
     const box = document.createElement('div'); box.innerHTML = html || '<p><br></p>';
     const p = document.createElement('p'); p.textContent = words;
     if (ch) { const i = document.createElement('i'); i.textContent = ` (Ch ${here + 1}: ${ch.title || 'Untitled'})`; p.appendChild(i); }
-    const head = under.value && [...box.querySelectorAll('h1, h2, h3')].find(h => h.textContent.trim() === under.value);
+    const head = under.value && [...box.querySelectorAll('h1, h2, h3')].find(h => U.headName(h.textContent) === under.value);
     if (head) {
       // the end of that heading's part: just before the next heading at the same level or higher
       const lvl = +head.tagName[1]; let last = head, n = head.nextElementSibling;
@@ -128,7 +141,7 @@ window.UnwipAddTo = (function () {
   // the selection bar's button, Ctrl+K, and the PC right-click menu
   const hidden = document.createElement('button'); hidden.id = 'btn-add-to'; hidden.hidden = true; document.body.appendChild(hidden);
   hidden.onclick = () => {
-    if (U.level() < 1 || phone()) return;
+    if (phone()) return;
     const sel = getSelection(), t = sel.toString();
     if (!t.trim()) { U.toast('Pick some words in the chapter first.'); return; }
     const sb = document.querySelector('.selbar:not(.hidden) [data-sel="#btn-add-to"]');

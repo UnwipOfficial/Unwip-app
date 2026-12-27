@@ -156,6 +156,7 @@ window.UnwipServer = (function () {
     const m = /^([^/]+)\/(.+)$/.exec(rel); if (!m) return false;
     if (m[1].toLowerCase() === '_build') return /^items\/[\w-]+\.json$/.test(m[2]);
     if (m[1].toLowerCase() === '_settings') return m[2].toLowerCase() === 'shared.json';
+    if (m[1].toLowerCase() === '_play') return /^(play\.json|pieces\/[\w-]+\.html|proof\/[\w-]+\.json)$/.test(m[2]);   // practice in Play (owner, 27 Dec)
     if (m[1].startsWith('_')) return false;
     if (/(^|\/)(desktop\.ini|thumbs\.db|\.ds_store|icon\r|~\$[^/]*|\.[^/]*)$/i.test(m[2])) return false;
     return /^project\.json$|^docs\/[\w-]+\.html$|^media\/[^/]+$|^snapshots\/[\w-]+\/[^/]+$|^proof\/[\w-]+\.json$/.test(m[2]);
@@ -163,7 +164,8 @@ window.UnwipServer = (function () {
   // the folders that can hold files that travel (so nothing else is walked)
   const descend = rel => {
     const parts = rel.split('/'), top = parts[0].toLowerCase();
-    if (parts.length === 1) return !top.startsWith('.') && top !== '_deleted' && (!top.startsWith('_') || top === '_build' || top === '_settings');
+    if (parts.length === 1) return !top.startsWith('.') && top !== '_deleted' && (!top.startsWith('_') || top === '_build' || top === '_settings' || top === '_play');
+    if (top === '_play') return parts.length === 2 && ['pieces', 'proof'].includes(parts[1].toLowerCase());
     if (top === '_build') return parts.length === 2 && parts[1].toLowerCase() === 'items';
     if (top.startsWith('_')) return false;
     if (parts.length === 2) return ['docs', 'media', 'snapshots', 'proof'].includes(parts[1].toLowerCase());
@@ -361,7 +363,7 @@ window.UnwipServer = (function () {
     known = new Set(Object.keys(dirs));
     return files;
   }
-  const bookless = cache => { const books = new Set(Object.keys(cache).filter(k => /^[^/]+\/project\.json$/.test(k)).map(k => k.split('/')[0])); return k => !k.startsWith('_build/') && !k.startsWith('_settings/') && !books.has(k.split('/')[0]); };
+  const bookless = cache => { const books = new Set(Object.keys(cache).filter(k => /^[^/]+\/project\.json$/.test(k)).map(k => k.split('/')[0])); return k => !k.startsWith('_build/') && !k.startsWith('_settings/') && !k.startsWith('_play/') && !books.has(k.split('/')[0]); };
   function changedBooks(cache) {
     const orphan = bookless(cache), out = new Set();
     for (const [k, R] of Object.entries(cache)) {
@@ -453,6 +455,9 @@ window.UnwipServer = (function () {
     const local = {};
     for (const p of await FS.keys(LOCAL)) { const rel = p.slice(LOCAL.length); if (tracked(rel)) local[rel.toLowerCase()] = { rel }; }
     if (firstRound) { const wait = new Set((st.waiting || []).map(x => String(x).toLowerCase())); if (wait.size) for (const k of Object.keys(local)) if (wait.has(k.split('/')[0])) changedNow.add(k); }
+    // practice: its list missing on either side (a folder lost, storage cleared) is never read as "delete it all": what
+    // was synced is forgotten, so each side sends what it has and the two are joined (playmerge.js)
+    if (st.records['_play/play.json'] && (!remote['_play/play.json'] || !local['_play/play.json'])) for (const k of Object.keys(st.records)) if (k.startsWith('_play/')) delete st.records[k];
     await binDeletedElsewhere(remote, local);
     const keys = [...new Set([...Object.keys(remote), ...Object.keys(local), ...Object.keys(st.records)])]
       .sort((a, b) => (/^[^/]+\/project\.json$/.test(b) ? 1 : 0) - (/^[^/]+\/project\.json$/.test(a) ? 1 : 0) || (/\/docs\//.test(b) ? 1 : 0) - (/\/docs\//.test(a) ? 1 : 0));
@@ -476,15 +481,16 @@ window.UnwipServer = (function () {
         const localChanged = !rec || rec.hash !== lh;
         await pull(k, R, got.bytes, touched, localChanged ? lb : null);
       } else if (R && !L) {
-        if (rec && rec.rev && rec.rev === R.rev) { if (await binFile(R.rel)) delete st.records[k]; }   // deleted here: into the server's _Deleted
+        if (rec && rec.rev && rec.rev === R.rev && await playGone(R.rel)) { if (await binFile(R.rel)) delete st.records[k]; }   // deleted here: into the server's _Deleted
         else { const got = await getFile(R.rel); progress.down++; await pull(k, R, got.bytes, touched, null); }
       } else if (L && !R) {
         if (!rec && st.refused && st.refused[k] === lh) return;
-        if (rec && rec.hash === lh) { await rawRemove(LOCAL + L.rel); delete st.records[k]; touched.add(L.rel); }   // deleted on another device
+        if (rec && rec.hash === lh && await playGone(L.rel)) { await rawRemove(LOCAL + L.rel); delete st.records[k]; touched.add(L.rel); }   // deleted on another device
         else await push(k, L.rel, lb, lh, undefined);
       } else delete st.records[k];
     };
-    const first = keys.filter(k => /^[^/]+\/project\.json$/.test(k)), rest = keys.filter(k => !/^[^/]+\/project\.json$/.test(k));
+    const isBook = k => /^[^/]+\/project\.json$/.test(k) || k === '_play/play.json';   // practice's list goes before its pieces too: it says what was deleted on purpose
+    const first = keys.filter(isBook), rest = keys.filter(k => !isBook(k));
     // anything already brought in is told to the open book straight away, and also when the sync stops part-way (a
     // lost connection): otherwise its next save puts the older binder or chapter back (stress test, 14 Dec)
     try {
@@ -512,6 +518,8 @@ window.UnwipServer = (function () {
   const sheetsOf = p => { const out = []; const walk = l => (l || []).forEach(n => { if (n.csheet) out.push([n.id, n.csheet]); if (n.children) walk(n.children); }); walk(p.binder); return out.length ? out : null; };
   const extrasOf = json => { try { const p = JSON.parse(json); const t = p.timeline || {}; return JSON.stringify([t.events || null, t.calendar || null, (p.continuity && p.continuity.facts) || null, p.links || null, sheetsOf(p), p.bible || null]); } catch { return null; } };
   const shapeOf = (k, bytes) => { if (!/^[^/]+\/project\.json$/.test(k)) return {}; const t = new TextDecoder().decode(bytes); return { shape: binderShape(t), extra: extrasOf(t) }; };
+  // practice (playsync.js): may this piece's file go from the other side, and joining what comes in
+  const PS = () => window.UnwipPlaySync, playGone = async rel => !PS() || !PS().isPlay(rel) || PS().deleted(rel);
   async function pull(k, R, b, touched, mine) {
     const localRel = R.rel;
     // the shared settings changed here and there: merged (the newest change of each wins) and sent back
@@ -535,6 +543,12 @@ window.UnwipServer = (function () {
         st.records[k] = { rev: R.rev, hash: await sha(b), ...shapeOf(k, b) }; dirty.add(k); running && (running.again = true);
         touched.add(localRel); return;
       }
+    }
+    if (PS() && PS().isPlay(localRel)) {
+      const again = await PS().take(localRel, new TextDecoder().decode(b), { read: FS.read, write: rawWrite, send: async (p, t) => { await prevWrite(p, t); dirty.add(p.slice(LOCAL.length).toLowerCase()); running && (running.again = true); }, unchanged: async t => { const rec = st.records[k]; return !!rec && await sha(asBytes(t)) === rec.hash; } }, DEVICE);
+      st.records[k] = { rev: R.rev, hash: await sha(b) }; touched.add(localRel);
+      if (again) { dirty.add(k); running && (running.again = true); }
+      return;
     }
     if (mine) await keepMine(localRel, mine, b);
     { const dm = /^([^/]+)\/docs\/([\w-]+)\.html$/.exec(localRel);
@@ -629,12 +643,15 @@ window.UnwipServer = (function () {
   }
   const conflicts = [];
   function tell(touched) {
+    let play = false;
     for (const rel of touched) {
       const b = /^_build\/items\/([\w-]+)\.json$/i.exec(rel); if (b) { emit('build', { id: b[1] }); continue; }
       if (/^_settings\/shared\.json$/i.test(rel)) { emit('prefs', {}); continue; }
+      if (/^_play\//i.test(rel)) { play = true; continue; }
       const m = /^([^/]+)\/(project\.json|docs\/([\w-]+)\.html)$/.exec(rel); if (!m) continue;
       emit('external', { slug: m[1], file: m[2], id: m[3] || null });
     }
+    if (play) emit('play', {});
     try { if (U() && !U().S.slug && !document.getElementById('library').classList.contains('hidden')) U().showLibrary(); } catch {}
     if (conflicts.length) { const slugs = [...new Set(conflicts.map(c => c.slug))]; conflicts.length = 0; for (const slug of slugs) emit('external', { slug, file: 'conflict', id: null }); }
   }

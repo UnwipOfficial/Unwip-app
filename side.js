@@ -109,7 +109,7 @@ window.UnwipSide = (function () {
     if (c && U.makeRoom) U.makeRoom(false);
     layout();
     const n = new Set($$('#editor span.cmt[data-cid]').map(x => x.dataset.cid)).size + $$('#editor sup.fn').length;
-    $$('[data-n]').forEach(x => { x.textContent = n ? ` ${n}` : ''; });
+    $$('.side-n[data-n]').forEach(x => { x.textContent = n ? ` ${n}` : ''; });
   }
   // when Revise (button or F7) or Comments open by themselves, close the others
   new MutationObserver(muts => {

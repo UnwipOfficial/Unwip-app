@@ -14,6 +14,8 @@ window.UnwipAccount = (function () {
   const API = (local && window.__UNWIP_API_TEST) || window.UNWIP_API || 'https://api.unwip.app';
   let SERVER_KEY = '';          // the licence server's public key: set on go-live day (server/tools/makekeys.mjs)
   if (local && window.__UNWIP_ACC_TEST_KEY) SERVER_KEY = window.__UNWIP_ACC_TEST_KEY;
+  // nothing offers to sign in until the licence server is there to sign in to (its key is set on go-live day)
+  const LIVE = ON && !!SERVER_KEY;
   const STORE_KEY = 'unwip-account';   // this device only, like the server password (Unwip Dev's own copy is "dev:unwip-account")
   const CHECK_EVERY = 30 * 864e5;
   const KINDS = { 1: 'Beta tester', 2: 'Purchased', 3: 'Purchased' };   // 3 was Founder, retired 16 Dec before any were made
@@ -115,11 +117,20 @@ window.UnwipAccount = (function () {
         body.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) next(e); });
       } });
     if (!done) return false;
+    const N = window.UnwipNative; if (N && N.store) { try { await N.store.link(); } catch {} }   // bought through Apple first, signing in now
     const got = await fetchLicence().catch(e => { U.toast(esc(e.message), 'warn'); return 'error'; });
     if (got === 'full') await full();
     else if (got === 'ok') U.toast('Signed in. Unwip is unlocked on ' + here() + '.');
     else if (got === 'none') U.toast('Signed in. This account doesn’t have Unwip yet.');
     return true;
+  }
+
+  // an App Store purchase goes on the signed-in account, so it unlocks the person's other devices too. Apple is asked by
+  // the server; this only passes on the purchase's number. Family Sharing copies stay with Apple (native.js)
+  async function linkApple(id) {
+    if (!LIVE || !signedIn() || !id) return false;
+    try { await call('apple/link', { transactionId: String(id) }); return true; }
+    catch (e) { if (e.code === 'taken') U.toast(esc(e.message), 'warn', 10000); return false; }
   }
 
   // ---- the device limit: remove one, then this device takes its place
@@ -152,7 +163,7 @@ window.UnwipAccount = (function () {
 
   // ---- Settings: Your Unwip account (canvas "Accounts and the free trial", 5)
   async function fill(host, after) {
-    if (!ON || !host) return;
+    if (!LIVE || !host) return;
     if (!signedIn()) {
       host.innerHTML = `<div class="acc-card"><p class="acc-sm">Bought Unwip, or have a code from us? Sign in to unlock it on this device. One purchase covers every platform.</p><button class="btn" type="button" data-acc="in">Sign in…</button></div>`;
     } else {
@@ -216,5 +227,5 @@ window.UnwipAccount = (function () {
     setTimeout(() => checkIn(false), 15000);
     addEventListener('online', () => checkIn(false));
   }
-  return { on: ON, signIn: ON ? signIn : null, fill, checkIn, get signedIn() { return signedIn(); }, get email() { return mine.email || null; }, _test: { verify, device } };
+  return { on: LIVE, signIn: LIVE ? signIn : null, linkApple, fill, checkIn, get signedIn() { return signedIn(); }, get email() { return mine.email || null; }, _test: { verify, device } };
 })();

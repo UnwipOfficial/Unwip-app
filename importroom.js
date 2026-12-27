@@ -630,7 +630,7 @@ window.UnwipImportRoom = (function () {
     const root = rootByKind('characters'); if (!root) return;
     const sh = U.sheetFor ? U.sheetFor(root) : null;
     const nameField = sh && sh.fields.find(f => /\bname\b/i.test(f));
-    const h = sh ? sh.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameField ? esc(name) : ''}</p>`).join('') + sh.sections.map(x => `<h2>${esc(x)}</h2><p><br></p>`).join('') : `<p>${esc(name)}</p>`;
+    const h = sh ? sh.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameField ? esc(name) : ''}</p>`).join('') + sh.sections.map(x => U.sheetHead(x) + '<p><br></p>').join('') : `<p>${esc(name)}</p>`;
     const id = U.uid();
     await api.saveDoc(S.slug, id, h);
     root.children.push({ id, type: 'doc', title: name, words: 0, mod: Date.now() });

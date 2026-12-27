@@ -22,12 +22,15 @@ window.UnwipDropbox = (function () {
     const m = /^([^/]+)\/(.+)$/.exec(rel); if (!m) return false;
     if (m[1].toLowerCase() === '_build') return /^items\/[\w-]+\.json$/.test(m[2]);   // Build: the world's maps, magic, runes and arms
     if (m[1].toLowerCase() === '_settings') return m[2].toLowerCase() === 'shared.json';   // settings shared between devices
+    if (m[1].toLowerCase() === '_play') return /^(play\.json|pieces\/[\w-]+\.html|proof\/[\w-]+\.json)$/.test(m[2]);   // practice in Play (owner, 27 Dec)
     if (m[1].startsWith('_')) return false;
     if (/(^|\/)(desktop\.ini|thumbs\.db|\.ds_store|icon\r|~\$[^/]*|\.[^/]*)$/i.test(m[2])) return false;   // system files Dropbox won't store
     return /^project\.json$|^docs\/[\w-]+\.html$|^media\/[^/]+$|^snapshots\/[\w-]+\/[^/]+$|^proof\/[\w-]+\.json$/.test(m[2]);
   };
   const tracked = rel => shaped(rel) && !(st && [...(st.localOnly || []), ...(st.removedHere || [])].some(n => n.toLowerCase() === rel.split('/')[0].toLowerCase()));
   const isText = rel => /\.(html|json)$/.test(rel);
+  // practice (playsync.js): may this piece's file go from the other side, and joining what comes in
+  const PS = () => window.UnwipPlaySync, playGone = async rel => !PS() || !PS().isPlay(rel) || PS().deleted(rel);
 
   // ---------------------------------------------------------------- state (kept on this device only)
   let st = null;
@@ -269,6 +272,9 @@ window.UnwipDropbox = (function () {
     // the first sync since the app opened: books with changes not yet sent (kept on this device, so it holds after the
     // app was closed before a sync) have every file looked at, since what changed was only remembered in memory (27 Oct)
     if (firstRound) { const wait = new Set((st.waiting || []).map(x => String(x).toLowerCase())); if (wait.size) for (const k of Object.keys(local)) if (wait.has(k.split('/')[0])) changedNow.add(k); }
+    // practice: its list missing on either side (a folder lost, storage cleared) is never read as "delete it all": what
+    // was synced is forgotten, so each side sends what it has and the two are joined (playmerge.js)
+    if (st.records['_play/play.json'] && (!remote['_play/play.json'] || !local['_play/play.json'])) for (const k of Object.keys(st.records)) if (k.startsWith('_play/')) delete st.records[k];
     await binDeletedElsewhere(remote, local);
     const keys = [...new Set([...Object.keys(remote), ...Object.keys(local), ...Object.keys(st.records)])]
       .sort((a, b) => (/^[^/]+\/project\.json$/.test(b) ? 1 : 0) - (/^[^/]+\/project\.json$/.test(a) ? 1 : 0) || (/\/docs\//.test(b) ? 1 : 0) - (/\/docs\//.test(a) ? 1 : 0));
@@ -294,18 +300,19 @@ window.UnwipDropbox = (function () {
         if (localChanged && !remoteChanged) { await push(k, L.rel, lb, lh, rec.rev); return; }
         await pull(k, R, touched, localChanged && remoteChanged ? lb : null);
       } else if (R && !L) {
-        if (rec && rec.rev === R.rev) { await remove(R.rel); delete st.records[k]; }      // deleted here: delete there too (Dropbox keeps it 30 days)
+        if (rec && rec.rev === R.rev && await playGone(R.rel)) { await remove(R.rel); delete st.records[k]; }      // deleted here: delete there too (Dropbox keeps it 30 days)
         else await pull(k, R, touched);
       } else if (L && !R) {
         if (!rec && st.refused && st.refused[k] === lh) return;   // a file Dropbox wouldn't take, unchanged since
-        if (rec && rec.hash === lh) { await rawRemove(LOCAL + L.rel); delete st.records[k]; touched.add(L.rel); }   // deleted on the other device
+        if (rec && rec.hash === lh && await playGone(L.rel)) { await rawRemove(LOCAL + L.rel); delete st.records[k]; touched.add(L.rel); }   // deleted on the other device
         else await push(k, L.rel, lb, lh, undefined);
       } else delete st.records[k];
     };
     // Each book's project file goes first, on its own (so another device never sees chapters it can't place yet);
     // the rest go a few at a time. One at a time, a big book on a phone took minutes: each file is its own trip to
     // Dropbox. Four at once is well inside what Dropbox allows, and a "slow down" from Dropbox is waited out as before.
-    const first = keys.filter(k => /^[^/]+\/project\.json$/.test(k)), rest = keys.filter(k => !/^[^/]+\/project\.json$/.test(k));
+    const isBook = k => /^[^/]+\/project\.json$/.test(k) || k === '_play/play.json';   // practice's list goes before its pieces too: it says what was deleted on purpose
+    const first = keys.filter(isBook), rest = keys.filter(k => !isBook(k));
     // what's already been brought in is told to the open book straight away, and also if the sync stops part-way (a
     // lost connection): otherwise the book's next save put the older binder or chapter back (owner-approved, 15 Dec;
     // tests/sync/dbxcuttell.py). Nothing else here changes.
@@ -333,8 +340,11 @@ window.UnwipDropbox = (function () {
       if (shaped(rel)) cache[k] = { rel, rev: e.rev, hash: e.content_hash, lower: e.path_lower }; else delete cache[k];
     }
   }
+  const KNOWS = 2;
   async function remoteFiles() {
-    if (st.cursor && st.remote) {
+    // `knows`: the kinds of file this device's list of Dropbox was made with. A list from before practice synced skipped
+    // those files and would never be told of them again, so it's made afresh, once
+    if (st.cursor && st.remote && st.knows === KNOWS) {
       const cache = { ...st.remote };
       let r = await rpc('/files/list_folder/continue', { cursor: st.cursor });
       if (r.ok) {
@@ -350,10 +360,10 @@ window.UnwipDropbox = (function () {
     if (!r.ok) throw new Error('Dropbox list failed (' + r.status + ')');
     let j = await r.json(), n = j.entries.length; applyEntries(cache, j.entries); progress.found = n; renderSoon();
     while (j.has_more) { r = await rpc('/files/list_folder/continue', { cursor: j.cursor }); if (!r.ok) throw new Error('Dropbox list failed'); j = await r.json(); applyEntries(cache, j.entries); n += j.entries.length; progress.found = n; renderSoon(); }
-    st.remote = cache; st.cursor = j.cursor; return cache;
+    st.remote = cache; st.cursor = j.cursor; st.knows = KNOWS; return cache;
   }
   // files in Dropbox that belong to no book (a book deleted on a PC whose last few files hadn't gone yet) are left alone
-  const bookless = cache => { const books = new Set(Object.keys(cache).filter(k => /^[^/]+\/project\.json$/.test(k)).map(k => k.split('/')[0])); return k => !k.startsWith('_build/') && !k.startsWith('_settings/') && !books.has(k.split('/')[0]); };
+  const bookless = cache => { const books = new Set(Object.keys(cache).filter(k => /^[^/]+\/project\.json$/.test(k)).map(k => k.split('/')[0])); return k => !k.startsWith('_build/') && !k.startsWith('_settings/') && !k.startsWith('_play/') && !books.has(k.split('/')[0]); };
   // which books are different in Dropbox from what this device last synced? Same content under a new version number
   // isn't a change. ("_build" stands for the Build pieces.)
   let newsBooks = new Set();
@@ -425,6 +435,12 @@ window.UnwipDropbox = (function () {
       st.records[k] = { rev: R.rev, hash: R.hash }; dirty.add(k); running && (running.again = true);
       touched.add(localRel); return;
     }
+    if (PS() && PS().isPlay(localRel)) {
+      const again = await PS().take(localRel, new TextDecoder().decode(b), { read: FS.read, write: rawWrite, send: async (p, t) => { await origWrite(p, t); dirty.add(p.slice(LOCAL.length).toLowerCase()); running && (running.again = true); }, unchanged: async t => { const rec = st.records[k]; return !!rec && await contentHash(asBytes(t)) === rec.hash; } }, DEVICE);
+      st.records[k] = { rev: R.rev, hash: R.hash }; touched.add(localRel);
+      if (again) { dirty.add(k); running && (running.again = true); }
+      return;
+    }
     if (mine) await keepMine(localRel, mine, b);
     // a chapter coming in much shorter than the one here: this device's longer one goes to Snapshots first (beta, 27 Oct)
     { const dm = /^([^/]+)\/docs\/([\w-]+)\.html$/.exec(localRel);
@@ -474,12 +490,15 @@ window.UnwipDropbox = (function () {
   const conflicts = [];
   // let the open project know what arrived (reloads the chapter or binder, same as on the PC)
   function tell(touched) {
+    let play = false;
     for (const rel of touched) {
       const b = /^_build\/items\/([\w-]+)\.json$/i.exec(rel); if (b) { emit('build', { id: b[1] }); continue; }
       if (/^_settings\/shared\.json$/i.test(rel)) { emit('prefs', {}); continue; }
+      if (/^_play\//i.test(rel)) { play = true; continue; }
       const m = /^([^/]+)\/(project\.json|docs\/([\w-]+)\.html)$/.exec(rel); if (!m) continue;
       emit('external', { slug: m[1], file: m[2], id: m[3] || null });
     }
+    if (play) emit('play', {});
     try { const U = window.__unwip; if (U && !U.S.slug && !document.getElementById('library').classList.contains('hidden')) U.showLibrary(); } catch {}
     if (conflicts.length) {
       const slugs = [...new Set(conflicts.map(c => c.slug))]; conflicts.length = 0;

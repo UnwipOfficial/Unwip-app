@@ -43,7 +43,8 @@ window.UnwipRR = (function () {
   // added by link), pasted once per book
   const DEF = { look: 'rr', center: false, brackets: true, title: false, pics: true, sceneLink: '', headLink: '' };
   const link = v => { const s = String(v || '').trim(); return /^https:\/\/[^\s"'<>]+$/.test(s) ? s : ''; };
-  const opts = () => Object.assign({}, DEF, (S.project && S.project.rrCopy) || {});
+  // the first time, a book whose page shows message boxes starts with them, so the preview matches the page (owner, 27 Dec)
+  const opts = () => Object.assign({}, DEF, window.UnwipSysBox && S.settings.litrpg && S.settings.litrpg.on && S.settings.litrpg.look !== false ? { look: 'book' } : {}, (S.project && S.project.rrCopy) || {});
 
   const text = b => b.runs.map(r => r.br ? '\n' : (r.text || '')).join('');
   function runsHTML(runs, notes, pics) {
@@ -60,6 +61,20 @@ window.UnwipRR = (function () {
     }
     return out.replace(/<\/em><em>/g, '').replace(/<\/strong><strong>/g, '');
   }
+  // One box, put together the way Royal Road keeps it (owner, 27 Dec: Copy HTML code lost the look he'd picked). Its help
+  // page says a cell only keeps its background colour, its border is always Royal Road's own, and a table with no
+  // background is filled dark blue. So the border, rounding, width and side go on the table, the background on both, and
+  // the words carry their own colour and font. A look with no colours says so, and takes the page's text colour.
+  function boxHTML(css, paras, o = {}) {
+    if (!css || css === LOOKS.rr.td) return `<table style="${o.fit ? '' : 'width: 100%; '}border-collapse: collapse;"><tbody><tr><td style="${LOOKS.rr.td}${o.center ? ' text-align: center;' : ''}">${paras.map(h => `<p${o.center ? ' style="text-align: center;"' : ''}>${h}</p>`).join('')}</td></tr></tbody></table>`;
+    const p = css.split(';').map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(':'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; });
+    const get = k => (p.find(x => x[0] === k) || [])[1] || '', edge = p.filter(x => /^border/.test(x[0])).map(x => x.join(': '));
+    const bg = get('background-color') || 'transparent', col = get('color') || 'inherit', rad = get('border-radius'), centre = o.center || get('text-align') === 'center';
+    const words = [`color: ${col}`, get('font-family') && `font-family: ${get('font-family')}`, get('font-style') && `font-style: ${get('font-style')}`].filter(Boolean).join('; ');
+    const place = o.fit === 'right' ? 'width: auto; margin-left: auto; margin-right: 0;' : o.fit ? 'width: auto; margin-left: 0; margin-right: auto;' : 'width: 100%;';
+    const gap = o.apart ? ` margin-top: 6px; margin-bottom: ${o.last ? 16 : 6}px;` : '';
+    return `<table style="${place}${gap} border-collapse: separate; border-spacing: 0; ${edge.join('; ')}; background-color: ${bg}; color: ${col};"><tbody><tr><td style="background-color: ${bg}; color: ${col}; border: none;${rad ? ` border-radius: ${rad};` : ''} padding: ${get('padding') || '8px 12px'};${centre ? ' text-align: center;' : ''}">${paras.map((h, i) => `<p style="margin: 0${i < paras.length - 1 ? ' 0 8px' : ''};${centre ? ' text-align: center;' : ''}"><span style="${words};">${h}</span></p>`).join('')}</td></tr></tbody></table>`;
+  }
   const alignOf = b => b.align === 'center' || b.align === 'right' ? ` style="text-align: ${b.align};"` : '';
 
   // blocks -> { html, plain, pics, systems }
@@ -72,13 +87,19 @@ window.UnwipRR = (function () {
     const flush = () => {
       if (!sys) return;
       // "The look from my book": the look chosen in Settings › LitRPG, in the plain styles Royal Road keeps (sysbox.js)
-      const Box = window.UnwipSysBox, mine = o.look === 'book' && Box && Box.rrCell(sysT[0]);
-      const L = mine ? { td: mine } : o.look === 'auto' ? autoLook(sys[0]) : (o.look === 'book' ? LOOKS.blue : L0);
+      // Each message has its own box there, as it has on the page, and a look that hugs its words (Pop-up) does here too.
+      const Box = window.UnwipSysBox;
+      if (o.look === 'book' && Box && Box.rrBox(sysT[0])) {
+        sys.forEach((h, i) => { const m = Box.rrBox(sysT[i]), lone = mode !== 'full' && sys.length === 1 && Lit.isShort(sysT[0], '', ''), fit = m.fit || (lone && mode === 'fit' ? 'left' : '');
+          if (lone && mode === 'plain') { out.push(`<p${o.center ? ' style="text-align: center;"' : ''}><strong>${h}</strong></p>`); return; }
+          out.push(boxHTML(m.td, [h], { fit, center: o.center, apart: true, last: i === sys.length - 1 })); });
+        sys = null; sysT = []; return;
+      }
+      const L = o.look === 'auto' ? autoLook(sys[0]) : (o.look === 'book' ? LOOKS.blue : L0);
       // a short message on its own (Settings › LitRPG): a box that fits the words, or just bold
       const short = mode !== 'full' && sys.length === 1 && Lit.isShort(sysT[0], '', '');
       if (short && mode === 'plain') { out.push(`<p${o.center ? ' style="text-align: center;"' : ''}><strong>${sys[0]}</strong></p>`); sys = null; sysT = []; return; }
-      const inner = sys.map(h => `<p${o.center ? ' style="text-align: center;"' : ''}>${h}</p>`).join('');
-      out.push(`<table style="${short ? '' : 'width: 100%; '}border-collapse: collapse;"><tbody><tr><td style="${L.td}${o.center ? ' text-align: center;' : ''}">${inner}</td></tr></tbody></table>`);
+      out.push(boxHTML(L.td, sys, { fit: short ? 'left' : '', center: o.center }));
       sys = null; sysT = [];
     };
     if (o.title && title) { out.push(`<h2>${esc(title)}</h2>`); plain.push(title, ''); }
@@ -190,6 +211,7 @@ window.UnwipRR = (function () {
       if (n) U.toast(`${n} picture${n === 1 ? '' : 's'} saved.`);
     };
     render();
+    if (document.documentElement.dataset.theme === 'dark') $('[data-th="dark"]', body).click();   // starts on the kind of page you write on
     await U.modal({ title: 'Copy for Royal Road', body, wide: true, buttons: [{ label: 'Close', value: true, kind: 'ghost' }] });
   }
   return { open, build, LOOKS };

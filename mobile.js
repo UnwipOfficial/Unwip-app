@@ -206,7 +206,7 @@ window.UnwipMobile = (function () {
   // keyboard is open, lift the row above that bar.
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const HW_BAR = 66;
-  const PAD_BAR = 64;   // room kept for an iPad's floating bar when it doesn't say (or overstates) its height
+  const PAD_BAR = 70;   // room kept for an iPad's floating bar when it doesn't say (or overstates) its height
   let lift = 0, startEditRef = null;   // (startEditing is set up further down)   // how far the row sits above the bottom of the screen (keyboard + room for the iPhone's bar)
   function placeBar() {
     if (!vv) return;
@@ -220,7 +220,8 @@ window.UnwipMobile = (function () {
     // on-screen keyboard it's the keyboard itself
     const pad = IOS && !phone.matches && document.activeElement === editor && !window.__noPadBar;
     root.classList.toggle('m-padbar', pad);
-    // (owner, 3 Dec: 76 left an empty band above the floating bar on his iPad; 64 is its usual height with a small gap)
+    // (owner, 27 Dec: the floating bar's top is 68 up from the bottom on his iPad, so 70. The empty band seen on 3 Dec was
+    // the bottom bar's own room for the home bar, which style.css now takes off while this is on)
     if (pad) root.style.setProperty('--pad-kb', (kb >= 150 ? Math.round(kb) + 8 : kb >= 30 ? Math.min(Math.round(kb) + 6, PAD_BAR) : PAD_BAR) + 'px');   // a full on-screen keyboard: above it; the floating bar (reported or not, beta 29 Oct: an iPad reported ~100 for a ~70 bar): PAD_BAR at most
     // the words keep clear of iOS's floating ^ v ✓ bar too (since iOS 26 it can sit over the page above the keyboard)
     lift = kb + (IOS && typing ? HW_BAR : 0);

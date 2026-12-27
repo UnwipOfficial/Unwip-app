@@ -83,6 +83,7 @@
       <button class="st-proof rec-btn" type="button" title="Record: a replay of your writing, or a screen video (proof of writing)"></button>
       <span class="pl-timer hidden" id="pl-timer"></span>
       <span class="pl-words" id="pl-words">0 words</span>
+      <span class="pl-words hidden" id="pl-goal" title="Words typed today, in your books and here, against your daily goal"></span>
       <button class="btn ghost" id="pl-send" title="Copy this piece into one of your books">Send to project…</button>
       <button class="btn primary" id="pl-done">Done</button>
     </div>
@@ -266,10 +267,10 @@
   </div>
 
   <footer class="statusbar" id="statusbar">
-    <span id="st-doc">0 words</span>
+    <span id="st-doc" title="Words on this page">0 words</span>
     <span id="st-sel" class="hidden"></span>
     <span class="st-dot"></span>
-    <button class="st-btn" id="st-session" title="Goals and writing history">Written this session: 0</button>
+    <button class="st-btn" id="st-session" title="Goals and writing history">Session +0</button>
     <span class="st-dot"></span>
     <button class="st-btn" id="st-today" title="Goals and writing history"></button>
     <span class="st-dot"></span>
@@ -328,6 +329,8 @@
   <script src="cmttags.js"></script>
 <script src="stuck.js"></script>
 <script src="royalroad.js"></script>
+<script src="playmerge.js"></script>
+<script src="playsync.js"></script>
 <script src="wordplay.js"></script>
 <script src="play.js"></script>
 <script src="whatsnew-data.js"></script>

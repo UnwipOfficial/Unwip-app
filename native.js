@@ -7,7 +7,10 @@
 //                             browsers in (serversync.js)
 //   save(blob, filename)      a file the app made (an export, a backup) goes to the share sheet: Save to Files, Mail…
 //                             (web-api.js download)
-// Apple purchases (buy, restore, price) plug in later through licence.js's hooks, on the Mac.
+//   keepCopy(slug, name, archive)  an extra copy of a book in the Files app, On My iPhone › Unwip (web-api.js backup)
+//   store                     buying through Apple (ios/…/UnwipStore.swift): licence.js reads it for the unlock and the
+//                             day the free trial began. buy, restore and price are only there once Apple has the item,
+//                             so nothing offers a purchase that can't be made.
 (function () {
   'use strict';
   const C = window.Capacitor;
@@ -57,5 +60,104 @@
     return name;
   }
 
-  window.UnwipNative = { platform: 'ios', authSession, fetch: nativeFetch, save };
+  // ---- buying through Apple
+  const K = P.UnwipStore, SEEN = 'unwip-apple-seen', LAST = 'unwip-apple-last';
+  const U = () => window.__unwip;
+  let items = {}, have = {}, busy = false;
+  const told = () => { try { window.dispatchEvent(new Event('unwip-store')); } catch {} };
+  const ask = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+  // what this Apple Account has. If Apple can't answer, what it said last time stands: a buyer is never locked out by that
+  async function status() {
+    if (!K) return have;
+    try { have = (await ask(K.status(), 5000)) || {}; try { localStorage.setItem(LAST, JSON.stringify(have)); } catch {} }
+    catch { try { have = JSON.parse(localStorage.getItem(LAST) || '{}') || {}; } catch { have = {}; } }
+    return have;
+  }
+  let loading = null;
+  function load() {
+    if (!K) return Promise.resolve();
+    if (!loading) loading = ask(K.products(), 15000).then(r => { items = r || {}; if (items.unlock) { try { localStorage.setItem(SEEN, '1'); } catch {} } told(); }).catch(() => {}).finally(() => { loading = null; });
+    return loading;
+  }
+  const link = () => { const A = window.UnwipAccount; return A && A.linkApple && have.owned && !have.family ? A.linkApple(have.transactionId) : null; };
+  const relock = () => window.UnwipLicence ? window.UnwipLicence.refresh() : null;
+  const cant = 'The App Store didn’t answer. Check you’re online and try again.';
+  async function buy() {
+    if (busy) return false; busy = true;
+    try {
+      const r = (await K.purchase({ item: 'unlock' })).result;
+      if (r === 'pending') U().toast('Your purchase is waiting for approval. Unwip unlocks by itself once it goes through.', '', 9000);
+      else if (r === 'missing') U().toast(cant, 'warn');
+      if (r !== 'ok') return false;
+      have.owned = true; await status(); have.owned = true;   // Apple said yes a moment ago
+      U().toast('Thank you! Unwip is unlocked.');
+      Promise.resolve(link()).catch(() => {});
+      return true;
+    } catch { U().toast(cant, 'warn'); return false; }
+    finally { busy = false; }
+  }
+  async function restore() {
+    if (busy) return false; busy = true;
+    try {
+      const r = await K.restore(); if (r.cancelled) return false;
+      await status();
+      U().toast(have.owned ? 'Unwip is unlocked.' : 'There’s no Unwip purchase on this Apple Account.');
+      if (have.owned) Promise.resolve(link()).catch(() => {});
+      return !!have.owned;
+    } catch { U().toast(cant, 'warn'); return false; }
+    finally { busy = false; }
+  }
+  // the free "30-day Trial" item: 'ok', 'cancelled', or 'none' (Apple can't be reached or hasn't the item yet: the
+  // trial then runs from this device's own date, so nobody is kept from writing)
+  async function startTrial() {
+    if (!K) return 'none';
+    await load(); if (!items.trial) return 'none';
+    try {
+      const r = (await K.purchase({ item: 'trial' })).result;
+      if (r === 'ok') { await status(); return have.trialStart ? 'ok' : 'none'; }
+      return r === 'cancelled' ? 'cancelled' : 'none';
+    } catch { return 'none'; }
+  }
+  if (K) {
+    load(); addEventListener('online', load);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !items.unlock) load(); });
+    try { Promise.resolve(K.addListener('changed', () => relock())).catch(() => {}); } catch {}
+  }
+
+  // ---- a copy of each book in the Files app: On My iPhone (or iPad) › Unwip (owner, 26 Dec). Extra copies only: books
+  // are still kept and synced exactly as before, and nothing here is ever read back by Unwip on its own.
+  // One full backup file per book per day, brought up to date at most hourly while you write; the last 10 are kept. The
+  // new copy is written beside the old one and checked before it takes its place. A book that has suddenly shrunk never
+  // replaces the day's copy: it's saved next to it with the time in its name.
+  const DOCS = 'DOCUMENTS', DATED = /^ \d{4}-\d{2}-\d{2}( \d{4})?\.unwip$/, two = n => String(n).padStart(2, '0');
+  const copied = {}; let queue = Promise.resolve();
+  const sizeOf = async path => { try { return (await P.Filesystem.stat({ path, directory: DOCS })).size; } catch { return -1; } };
+  function keepCopy(slug, name, archive) {
+    if (copied[slug] && Date.now() - copied[slug] < 36e5) return queue;
+    copied[slug] = Date.now();
+    queue = queue.then(() => writeCopy(name, archive)).catch(e => { delete copied[slug]; console.warn('files copy', e); });
+    return queue;
+  }
+  async function writeCopy(name, archive) {
+    const blob = await archive(); if (!blob || !blob.size) return;
+    const d = new Date(), day = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, part = '.saving.unwip';
+    let to = `${name} ${day}.unwip`; const old = await sizeOf(to);
+    if (old > 0 && blob.size < old * 0.9) to = `${name} ${day} ${two(d.getHours())}${two(d.getMinutes())}.unwip`;
+    await P.Filesystem.writeFile({ path: part, data: b64(await blob.arrayBuffer()), directory: DOCS });
+    if (await sizeOf(part) !== blob.size) throw new Error('the copy came out the wrong size');   // a full phone: the old copy stays
+    if (await sizeOf(to) >= 0) await P.Filesystem.deleteFile({ path: to, directory: DOCS });
+    await P.Filesystem.rename({ from: part, to, directory: DOCS, toDirectory: DOCS });
+    const names = (await P.Filesystem.readdir({ path: '', directory: DOCS })).files.map(f => f.name || f);
+    const mine = names.filter(f => f.startsWith(name) && DATED.test(f.slice(name.length))).sort();
+    for (const f of mine.slice(0, -10)) await P.Filesystem.deleteFile({ path: f, directory: DOCS });
+  }
+
+  window.UnwipNative = { platform: 'ios', keepCopy, authSession, fetch: nativeFetch, save,
+    get buy() { return items.unlock ? buy : null; }, get restore() { return items.unlock ? restore : null; }, price: () => items.unlock || '',
+    store: {
+      source: async () => { await status(); return have.owned ? { ok: true, kind: 2, label: 'Purchased', via: 'apple' } : null; },
+      startTrial, link, get trialStart() { return +have.trialStart || 0; },
+      // nothing is ever locked on a device where Unwip has never been for sale: there'd be no way to unlock it
+      get canSell() { let s = false; try { s = !!localStorage.getItem(SEEN); } catch {} return s || !!items.unlock; }
+    } };
 })();

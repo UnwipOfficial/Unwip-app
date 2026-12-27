@@ -98,6 +98,8 @@ window.UnwipIntro = (function () {
     return `<div class="in-mini dark"><i class="p wide"></i></div>`;
   }
 
+  // under the buttons: how long the trial is, what stops after it and what it costs then (Apple wants all three said first)
+  const fine = (L, hook) => L.STORE ? `Free for ${L.TRIAL_DAYS} days. No email needed.<br>After that it’s ${hook('price') && hook('price')() ? esc(hook('price')()) + ' once' : 'a one-time purchase'} to keep writing. Reading and exporting stay free.` : `Free for ${L.TRIAL_DAYS} days of use. A day only counts when you open Unwip.`;
   function hello() {
     const L = window.UnwipLicence, launch = !!(L && L.TRIAL), hook = n => (L && L.hook && L.hook(n)) || null;
     const mark = ($('.brand-wordmark') || {}).outerHTML || '<b class="in-w-text">unwip</b>';
@@ -107,16 +109,23 @@ window.UnwipIntro = (function () {
       <div class="in-w-acts">
         <button class="btn primary" type="button" id="in-w-start">Start writing</button>
         ${launch && hook('signIn') ? '<button class="btn" type="button" id="in-w-bought">I’ve bought Unwip</button>' : ''}
-        ${launch ? '<button class="link-btn" type="button" id="in-w-code">I have a code</button>' : ''}
+        ${launch && (!L.STORE || hook('signIn')) ? '<button class="link-btn" type="button" id="in-w-code">I have a code</button>' : ''}
       </div>
-      ${launch ? `<p class="in-w-fine">${L.STORE ? `Free for ${L.TRIAL_DAYS} days. No email needed.` : `Free for ${L.TRIAL_DAYS} days of use. A day only counts when you open Unwip.`}</p>` : ''}
+      ${launch ? `<p class="in-w-fine">${fine(L, hook)}</p>` : ''}
     </div>`;
     const on = () => { ans.hello = false; render(); };
-    $('#in-w-start', root).onclick = on;
+    // the App Store app: Apple's free 30-day Trial first. Closing Apple's sheet leaves you here
+    $('#in-w-start', root).onclick = async e => {
+      const b = e.currentTarget; if (b.disabled) return; b.disabled = true;
+      let ok = true; try { if (L && L.begin && L.STORE) ok = await L.begin(); } catch {}
+      if (ok) { if (root && ans.hello) on(); } else if (root) b.disabled = false;
+    };
     const bo = $('#in-w-bought', root); if (bo) bo.onclick = async () => { try { await hook('signIn')(); await L.refresh(); } catch {} if (root) on(); };
     const co = $('#in-w-code', root); if (co) co.onclick = async () => { await L.haveCode(); if (root) on(); };
     setTimeout(() => { const b = root && $('#in-w-start', root); if (b) b.focus(); }, 50);
   }
+
+  addEventListener('unwip-store', () => { const p = root && ans.hello && $('.in-w-fine', root), L = window.UnwipLicence; if (p) p.innerHTML = fine(L, L.hook); });   // Apple's price has come in
 
   function render() {
     if (ans.hello) return hello();
@@ -214,7 +223,7 @@ window.UnwipIntro = (function () {
     const tr = $('#in-tour', r); if (tr) tr.onclick = () => finish(true);
   }
   async function skip() {
-    S.settings = await api.setSettings({ onboarded: true });   // skipped: the main screen keeps offering it
+    S.settings = await api.setSettings({ onboarded: true });   // skipped: Settings › Help keeps offering it
     close(); settleButton();
     const list = await api.listProjects();
     if (!list.length) U.toast('Click “New book” to start your first one. Settings › Help has the setup and a tour.', '', 7000);
@@ -282,7 +291,7 @@ Next: the captain’s log of the Demeter, found on board and read at the inquest
 </ul>
 <p>Settings › Help runs the setup and the tour again.</p>`;
   };
-  const sheet = (fields, parts) => fields.map(([k, v]) => `<p><b>${k}:</b> ${v}</p>`).join('') + parts.map(([h, t]) => `<h2>${h}</h2><p>${t}</p>`).join('');
+  const sheet = (fields, parts) => fields.map(([k, v]) => `<p><b>${k}:</b> ${v}</p>`).join('') + parts.map(([h, t]) => `<h2>${h}:</h2><p>${t}</p>`).join('');
   const CHARS = [
     ['Jonathan Harker', sheet([['Full name', 'Jonathan Harker'], ['Role', 'Main character'], ['Age', 'Young; newly qualified']],
       [['Appearance', 'An English solicitor’s clerk, travelling with a notebook he keeps in shorthand.'], ['Personality', 'Careful, polite and observant. Notes down recipes for Mina, and the trains that run late.'], ['Backstory', 'Sent by his employer, Mr. Hawkins, to help a Transylvanian count buy a house in England.'], ['Notes', 'Tells the first four chapters through his journal.']])],
@@ -575,12 +584,14 @@ Next: the captain’s log of the Demeter, found on board and read at the inquest
   }
 
   // ================================================================== ON THE MAIN SCREEN
-  // "Let's get you settled in" until the welcome setup has been done once, then "Take a tour".
+  // "Set up Unwip" until the welcome setup has been done or skipped; "Take a tour" once it has been done.
   function settleButton() {
     const right = document.querySelector('#library .lib-head-right'); if (!right) return;
     let b = document.getElementById('btn-settle');
     if (!b) { b = document.createElement('button'); b.id = 'btn-settle'; b.type = 'button'; right.insertBefore(b, right.firstChild); }
     const settled = !!(S.settings && S.settings.settledIn);
+    // skipped it: the offer goes, and Settings › About Unwip › Help still has it (owner, 27 Dec)
+    if (!settled && S.settings && S.settings.onboarded) { b.remove(); return; }
     b.className = 'btn ' + (settled ? 'settle-tour' : 'primary settle-new');
     b.textContent = settled ? 'Take a tour' : 'Set up Unwip';
     b.title = settled ? 'A quick walk round the buttons, in the example book' : 'Tell Unwip what you wrote with before, and bring your book in';

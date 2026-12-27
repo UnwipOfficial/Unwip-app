@@ -219,6 +219,7 @@
     const list = await api.listProjects();
     $('#lib-total-words').textContent = fmt(list.reduce((a, p) => a + (p.words || 0), 0));
     $('#lib-today').textContent = '';
+    await loadPlayDays();
     renderDashboard(list);
     renderQuoteCard();
     emit('library', list);
@@ -520,6 +521,7 @@
     api.backup(slug).then(() => backupShort(slug)).catch(() => {});
     project.goals = project.goals || { daily: 0, total: 0, deadline: '' };
     if (project.goals.daily && !S.settings.dailyGoal) S.settings = await api.setSettings({ dailyGoal: project.goals.daily });
+    await loadPlayDays();
     try { const all = await api.listProjects(); S.allProjects = all; S.allDays = all.filter(p => p.slug !== slug).map(p => p.days || {}); } catch { S.allDays = []; S.allProjects = []; }
     project.stats.sprints = project.stats.sprints || [];
     scheduleNames(0);
@@ -565,7 +567,7 @@
     return out;
   }
   async function leaveProject() {
-    shortTold = null;
+    shortTold = null; keepSpot(); if (spotDrop) spotDrop();
     if (S.lastPlace && S.lastPlace.slug === S.slug) { clearTimeout(S.lastPlaceT); try { S.settings = await api.setSettings({ lastPlace: S.lastPlace, lastPlaces: placesWith(S.lastPlace) }); } catch {} }
     if (S.sprint) await endSprint(false);
     S.sprintDone = null;   // its result is already saved with the book
@@ -958,7 +960,7 @@
     if (!found && Names.entries) { const e = Names.entries.find(x => x.text.toLowerCase() === low); if (e) found = e.sheetId; }
     if (found) return { id: found, existed: true };
     const nameF = sh.fields.find(f => /\bname\b/i.test(f));
-    const html = sh.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameF ? esc(name) : ''}</p>`).join('') + sh.sections.map(x => `<h2>${esc(x)}</h2><p><br></p>`).join('');
+    const html = sh.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameF ? esc(name) : ''}</p>`).join('') + sh.sections.map(x => sheetHead(x) + '<p><br></p>').join('');
     const node = { id: uid(), type: 'doc', title: name, words: 0, mod: Date.now() };
     root.children.push(node);
     await api.saveDoc(S.slug, node.id, html);
@@ -990,9 +992,13 @@
     return null;
   }
   function newTitleFor(root) { return NEW_TITLE[root.kind] || (root.custom ? 'New ' + (root.singular || 'entry').toLowerCase() : 'Untitled'); }
+  // a sheet's headings end in a colon like its fields do (owner, 27 Dec: he had to add one to "Appearance"). `headName`
+  // takes it off again wherever a heading is read, so pages made before this and headings typed either way still match
+  const headName = x => String(x || '').trim().replace(/\s*:$/, '');
+  const sheetHead = x => { const h = headName(x); return `<h2>${esc(h)}${/[?!.…]$/.test(h) ? '' : ':'}</h2>`; };
   function sheetTemplate(root) {
     const sh = sheetFor(root);
-    return sh.fields.map(f => `<p><b>${esc(f)}:</b> </p>`).join('') + sh.sections.map(x => `<h2>${esc(x)}</h2><p><br></p>`).join('');
+    return sh.fields.map(f => `<p><b>${esc(f)}:</b> </p>`).join('') + sh.sections.map(x => sheetHead(x) + '<p><br></p>').join('');
   }
 
   // ---- split & merge
@@ -1291,9 +1297,9 @@
   // after a sheet changes: add the new fields and headings to the entries already there (never removes anything)
   async function offerSheetUpdate(root, was) {
     const now = sheetFor(root); if (!now || !was) return;
-    const lc = a => new Set(a.map(x => x.trim().toLowerCase()));
+    const lc = a => new Set(a.map(x => headName(x).toLowerCase()));
     const oldF = lc(was.fields), oldS = lc(was.sections);
-    const addF = now.fields.filter(f => !oldF.has(f.trim().toLowerCase())), addS = now.sections.filter(x => !oldS.has(x.trim().toLowerCase()));
+    const addF = now.fields.filter(f => !oldF.has(f.trim().toLowerCase())), addS = now.sections.filter(x => !oldS.has(headName(x).toLowerCase()));
     if (!addF.length && !addS.length) return;
     const docs = []; walkTree(root.children || [], d => { if (d.type === 'doc' && !d.map) docs.push(d); });
     if (!docs.length) return;
@@ -1311,7 +1317,7 @@
         const m = el.tagName === 'P' && /^\s*([^:\n]{1,40}):/.exec(el.textContent || '');
         const bold = el.tagName === 'P' && el.firstElementChild && /^(B|STRONG)$/.test(el.firstElementChild.tagName);
         if (m && bold) { has.set(m[1].trim().toLowerCase(), el); if (!heads.size) lastField = el; }
-        if (/^H[1-6]$/.test(el.tagName)) heads.add((el.textContent || '').trim().toLowerCase());
+        if (/^H[1-6]$/.test(el.tagName)) heads.add(headName(el.textContent).toLowerCase());
       }
       let did = false;
       for (const f of addF) {
@@ -1325,8 +1331,8 @@
         did = true;
       }
       for (const x of addS) {
-        if (heads.has(x.trim().toLowerCase())) continue;
-        box.insertAdjacentHTML('beforeend', `<h2>${esc(x)}</h2><p><br></p>`); did = true;
+        if (heads.has(headName(x).toLowerCase())) continue;
+        box.insertAdjacentHTML('beforeend', sheetHead(x) + '<p><br></p>'); did = true;
       }
       if (!did) continue;
       changedN++;
@@ -1631,6 +1637,7 @@
     // they were typed in; from the next line typing is held back, and nothing between here and there waits.
     for (let i = 0; i < 4 && S.dirty && S.docId && !S.docLoading; i++) await flushSave();
     const prevId = S.docId, prevSel = S.selectedId;
+    keepSpot(); if (spotDrop) spotDrop();
     S.docId = id; S.selectedId = id; S.touchedDoc = null; S.docLoading = id;
     S.project.lastDoc = id; scheduleMeta();
     let html;
@@ -1670,16 +1677,26 @@
     editor.classList.toggle('sheet', kind !== 'manuscript' && kind !== 'trash' && kind !== 'conflicts');
     markScenes(editor);
     renderBinder();
-    editorWrap.scrollTop = 0;
+    // back where you left it: the page as far down as it was, and (below) the cursor where it was
+    const spot = (spots()[S.slug] || {})[id] || null, settle = () => { if (S.docId === id) setPageY(spot ? spot.y : 0); };
+    settle();
     updateStatus();
     hideAutocomplete();
     if (S.revise) runRevise();
     emit('doc', id);
     renderNav();
-    if (opts.focus === false) return;   // opened from the binder: keep the keyboard there (Delete, arrows)
-    editor.focus();
-    const r = document.createRange(); r.setStart(editor.firstChild || editor, 0); r.collapse(true);
+    const back = spot && spotRange(spot);
+    // the boxes round system messages are drawn a moment later and change the height, so settle once more after them
+    if (spot && !opts.nav) { const y = editorWrap.scrollTop, hid = !editorWrap.clientHeight; setTimeout(() => { if (S.docId === id && (hid || editorWrap.scrollTop === y)) settle(); if (editorWrap.clientHeight && opts.focus === false && back && S.docId === id && document.activeElement !== editor && editor.contains(back.startContainer)) markSpot(back); }, 40); }
+    if (opts.focus === false) {   // opened from the binder: keep the keyboard there (Delete, arrows)
+      // (a tap on an iPad can leave the keyboard with the page: then the cursor itself goes back to your place)
+      if (back && !opts.nav && document.activeElement === editor) { const s = getSelection(); s.removeAllRanges(); s.addRange(back.cloneRange()); settle(); }
+      return;
+    }
+    editor.focus({ preventScroll: true });
+    const r = back || document.createRange(); if (!back) { r.setStart(editor.firstChild || editor, 0); r.collapse(true); }
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    settle();
   }
 
   // ---- Back and Forward between pages (beta, 20 Oct: following a name, Appears in, a map pin or a search result left
@@ -1834,6 +1851,7 @@
     try { await flushSplit(); } catch {}
     try { if (window.UnwipMaps && window.UnwipMaps.flush) await window.UnwipMaps.flush(); } catch {}
     try { if (window.UnwipBuild && window.UnwipBuild.flush) await window.UnwipBuild.flush(); } catch {}
+    try { if (window.UnwipPlay && window.UnwipPlay.flush) await window.UnwipPlay.flush(); } catch {}
     try { if ((S.metaTimer || S.metaWaiting) && S.slug) await saveMetaNow(); } catch {}
   }
   // Restarting for an update (beta, 27 Oct: work was lost around one): everything waiting is saved first, and with
@@ -1978,12 +1996,12 @@
     const docWords = S.docId ? countWords(editorText()) : 0;
     const f = S.docId && findNode(S.docId);
     if (f) f.node.words = docWords;
-    $('#st-doc').textContent = S.docId ? `${fmt(docWords)} words in this document` : 'No document open';
+    $('#st-doc').textContent = S.docId ? `${fmt(docWords)} word${docWords === 1 ? '' : 's'}` : 'No document open';
     const total = manuscriptWords();
     const sess = S.sessionTyped;
     if (sess > 0) window.UnwipStart && window.UnwipStart.done('wrote');
-    $('#st-session').textContent = `Written this session: ${sess >= 0 ? '+' : ''}${fmt(sess)}`;
-    $('#st-session').title = 'Words you typed (pasted text and big deletions are not counted). Click for goals and history.';
+    $('#st-session').textContent = `Session ${sess >= 0 ? '+' : ''}${fmt(sess)}`;
+    $('#st-session').title = 'Words you typed since you opened this book (pasted text and big deletions are not counted). Click for goals and history.';
     const goals = S.project.goals || {};
     const daily = (S.settings || {}).dailyGoal || 0;
     const todayW = writtenOn(today());
@@ -2017,6 +2035,14 @@
   }
 
   // ---- editor helpers
+  // Safari's engine loses a first-line indent while you type (style.css apple-indent): there it's drawn another way
+  document.documentElement.classList.toggle('apple-indent', /AppleWebKit/.test(navigator.userAgent) && !/Chrome\/|Chromium|Edg\/|Android/.test(navigator.userAgent));
+  // how far in a paragraph's first line starts, however it's drawn
+  function indentOf(el) {
+    const p = el && el.closest && el.closest('p'); if (!p) return parseFloat(getComputedStyle(el).textIndent) || 0;
+    const b = getComputedStyle(p, '::before');
+    return (parseFloat(getComputedStyle(p).textIndent) || 0) + (b.content !== 'none' && b.float === 'left' ? parseFloat(b.width) || 0 : 0);
+  }
   function currentBlock(node) {
     while (node && node !== editor) {
       if (node.nodeType === 1 && /^(P|H1|H2|H3|BLOCKQUOTE|LI|DIV)$/.test(node.tagName) && node.parentNode === editor) return node;
@@ -2039,11 +2065,15 @@
   function ensureParagraphs() {
     // wrap any stray text that ended up directly in the editor
     for (const n of [...editor.childNodes]) {
-      if (n.nodeType === 3 && n.nodeValue.trim() || (n.nodeType === 1 && /^(SPAN|B|I|U|S|FONT|EM|STRONG|A)$/.test(n.tagName))) {
-        const p = document.createElement('p');
+      // (a lone space counts too: iPad video, 27 Dec: Enter, Backspace, Space left the space bare on the page, outside any
+      // paragraph, so the line lost its first-line indent and the cursor jumped back to the margin. So does a bare line
+      // break with the cursor on it)
+      const sel = getSelection(), here = sel.rangeCount && (n.contains(sel.anchorNode) || (sel.anchorNode === editor && (editor.childNodes[sel.anchorOffset] === n || editor.childNodes[sel.anchorOffset - 1] === n)));
+      if (n.nodeType === 3 && (n.nodeValue.trim() || /\u00a0/.test(n.nodeValue) || (here && n.nodeValue && !/[\r\n]/.test(n.nodeValue))) || (n.nodeType === 1 && (/^(SPAN|B|I|U|S|FONT|EM|STRONG|A)$/.test(n.tagName) || (here && n.tagName === 'BR')))) {
+        const p = document.createElement('p'), br = n.nodeType === 1 && n.tagName === 'BR';
         editor.insertBefore(p, n); p.appendChild(n);
-        const sel = getSelection(); const r = document.createRange();
-        r.selectNodeContents(p); r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
+        const r = document.createRange();
+        r.selectNodeContents(p); r.collapse(br); sel.removeAllRanges(); sel.addRange(r);
       } else if (n.nodeType === 1 && n.tagName === 'DIV') {
         const p = document.createElement('p');
         while (n.firstChild) p.appendChild(n.firstChild);
@@ -2068,10 +2098,16 @@
   // font-family: var(--doc-font…), so the words lost the book's font and the font box showed "var(--doc-fo…").
   // Unwip never puts those names into your text, so any setting that uses them, or is empty, comes off.
   // Returns how many were taken off.
+  const LEAKED = ['letter-spacing', 'font-family', 'font-size', 'font-weight', 'font-style', 'background-color', 'color', 'line-height', 'text-align', 'text-indent', 'text-shadow', 'white-space'];
   function scrubLeakedStyles(root = editor) {
     let n = 0;
     for (const el of root.querySelectorAll('[style]')) {
       const st = el.style, drop = [];
+      // a paragraph's own indent from a paste is in points; one in pixels is the browser's copy of the page's (27 Dec)
+      if (el.tagName === 'P' && /px$/.test(st.textIndent)) { st.removeProperty('text-indent'); n++; }
+      // letter-spacing is only ever set by a system message's box, never by you, so a piece of text carrying it picked
+      // up the box's look when two lines were joined (27 Dec): that whole copied look comes off
+      if (st.letterSpacing && /^(SPAN|B|I|U|S|EM|STRONG|FONT)$/.test(el.tagName)) for (const p of LEAKED) if (st.getPropertyValue(p)) { st.removeProperty(p); n++; }
       for (let i = 0; i < st.length; i++) { const p = st[i], v = st.getPropertyValue(p); if (!v.trim() || /var\(\s*--/.test(v)) drop.push(p); }
       // a whole family written as one quoted name ("var(--doc-font, …)") reads as a font called that
       if (/var\(\s*--/.test(el.getAttribute('style') || '') && !drop.length) drop.push('font-family');
@@ -2079,6 +2115,26 @@
       if (!(el.getAttribute('style') || '').trim()) el.removeAttribute('style');
     }
     return n;
+  }
+  // Joining two lines (Backspace at the start of one, Delete at the end of another, deleting across both), the browser
+  // copies the look of the line the words came from onto the words themselves, so text joined to a system message's box
+  // or a heading and split off again kept its font, colour and background (owner, 27 Dec, iPad). Every style on the page
+  // is noted before such a change; whatever style is new after it is the browser's, never yours, and comes off.
+  let stylesWere = null;
+  const styledIn = root => root.querySelectorAll('span[style], b[style], i[style], u[style], s[style], em[style], strong[style], font[style], sup[style], sub[style]');
+  editor.addEventListener('beforeinput', e => {
+    stylesWere = null;
+    const s = getSelection();
+    if (!/^delete/.test(e.inputType || '') && !(/^insert(Text|Paragraph|LineBreak)$/.test(e.inputType || '') && s.rangeCount && !s.isCollapsed)) return;
+    stylesWere = new Set();
+    for (const el of styledIn(editor)) for (const p of el.style) stylesWere.add(p + ':' + el.style.getPropertyValue(p));
+  }, true);
+  function dropNewStyles() {
+    const were = stylesWere; stylesWere = null; if (!were) return;
+    for (const el of styledIn(editor)) {
+      for (const p of [...el.style]) if (!were.has(p + ':' + el.style.getPropertyValue(p))) el.style.removeProperty(p);
+      if (!(el.getAttribute('style') || '').trim()) el.removeAttribute('style');
+    }
   }
   function cleanEmptySpans() {
     scrubLeakedStyles();
@@ -2141,6 +2197,7 @@
   editor.addEventListener('input', e => {
     trackTyping();
     ensureParagraphs();
+    dropNewStyles();
     fixFontSizeSpans();
     const sel = getSelection();
     if (sel.rangeCount) { const b = currentBlock(sel.anchorNode); if (b) { markScenes(b); if (b.previousElementSibling) markScenes(b.previousElementSibling); } }
@@ -2180,6 +2237,60 @@
     const save = () => { if (S.lastPlace) api.setSettings({ lastPlace: S.lastPlace, lastPlaces: placesWith(S.lastPlace) }).then(x => { S.settings = x; }).catch(() => {}); };
     if (now) save(); else S.lastPlaceT = setTimeout(save, 4000);
   }
+  // ---- your place in each chapter (owner, 27 Dec: going back and forth between chapters lost it). Kept on this device:
+  // the paragraph and letter the cursor was at, and how far down the page was. Chapters open where you left them.
+  const SPOTS = 'unwip-spots';
+  // (on a phone the page is hidden behind the chapter list, where it has no scroll of its own: its place is remembered
+  // from when it was last on screen, and set as it comes back)
+  let pageY = 0, wantY = null;
+  editorWrap.addEventListener('scroll', () => { if (editorWrap.clientHeight) pageY = editorWrap.scrollTop; }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (wantY != null && editorWrap.clientHeight) { const y = wantY; wantY = null; editorWrap.scrollTop = pageY = y; } }).observe(editorWrap);
+  function setPageY(y) { pageY = y; if (editorWrap.clientHeight) { wantY = null; editorWrap.scrollTop = y; } else wantY = y; }
+  let spotAll = null, spotDrop = null;
+  const spots = () => { if (!spotAll) { try { spotAll = JSON.parse(localStorage.getItem(SPOTS)) || {}; } catch { spotAll = {}; } } return spotAll; };
+  function keepSpot() {
+    if (!S.slug || !S.docId || S.docLoading) return;
+    const sel = getSelection(), live = sel.rangeCount && editor.contains(sel.anchorNode) ? sel.getRangeAt(0) : S.lastRange && editor.contains(S.lastRange.startContainer) ? S.lastRange : null;
+    const all = spots(), book = all[S.slug] = all[S.slug] || {}, was = book[S.docId], sp = { y: Math.round(editorWrap.clientHeight ? editorWrap.scrollTop : pageY), t: Date.now() };
+    const n = live && live.startContainer, b = n && n !== editor && [...editor.children].findIndex(k => k.contains(n));
+    if (n && n !== editor && b >= 0) { const r = document.createRange(); r.selectNodeContents(editor.children[b]); r.setEnd(n, live.startOffset); sp.b = b; sp.o = r.toString().length; }
+    else if (was && was.b != null) { sp.b = was.b; sp.o = was.o; }
+    book[S.docId] = sp;
+    const trim = (o, max, at) => { const k = Object.keys(o); if (k.length > max) k.sort((a, c) => at(o[c]) - at(o[a])).slice(max).forEach(x => delete o[x]); };
+    trim(book, 300, x => x.t || 0); trim(all, 40, x => Math.max(0, ...Object.values(x).map(v => v.t || 0)));
+    try { localStorage.setItem(SPOTS, JSON.stringify(all)); } catch {}
+  }
+  function spotRange(sp) {
+    const r = document.createRange(), el = sp && sp.b != null ? editor.children[Math.min(sp.b, editor.children.length - 1)] : null;
+    if (!el) return null;
+    let left = sp.o || 0, node, last = null; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while ((node = w.nextNode())) { last = node; if (left <= node.length) break; left -= node.length; }
+    if (node) r.setStart(node, left); else if (last) r.setStart(last, last.length); else r.setStart(el, 0);
+    r.collapse(true); return r;
+  }
+  // opened from the chapter list, the keyboard stays with the list, so a faint cursor marks your place until you tap or
+  // type; typing a letter carries straight on from it
+  function markSpot(r) {
+    if (spotDrop) spotDrop();
+    let q = [...r.getClientRects()].find(x => x.height);
+    if (!q) { const el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement, b = el.getBoundingClientRect(), cs = getComputedStyle(el); q = { left: b.left + indentOf(el), top: b.top, height: Math.min(b.height, (parseFloat(cs.fontSize) || 16) * 1.3) }; }
+    const m = document.createElement('div'), o = editorWrap.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1; m.className = 'spot-mark'; m.setAttribute('aria-hidden', 'true');
+    m.style.cssText = `left:${(q.left - o.left) / z + editorWrap.scrollLeft}px;top:${(q.top - o.top) / z + editorWrap.scrollTop}px;height:${q.height / z}px`;
+    editorWrap.appendChild(m);
+    const key = e => {
+      const a = document.activeElement;
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ' || document.querySelector('.modal-back, .cmdk-back') || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) return;
+      if (window.UnwipBinderEdit && window.UnwipBinderEdit.on) return;
+      const keep = r.cloneRange(); spotDrop(); if (!editor.contains(keep.startContainer)) return;
+      S.lastRange = keep; restoreRange();   // the letter then lands there by itself
+    };
+    spotDrop = () => { spotDrop = null; m.remove(); document.removeEventListener('keydown', key); editor.removeEventListener('focus', off); };
+    const off = () => { if (spotDrop) spotDrop(); };
+    document.addEventListener('keydown', key); editor.addEventListener('focus', off);
+  }
+  window.addEventListener('pagehide', () => keepSpot());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keepSpot(); });
+
   // put the cursor back at a text position and bring it into view
   function placeCaretAt(offset) {
     const w = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
@@ -4327,16 +4438,28 @@
         <div class="field"><label>Custom minutes</label><input type="number" id="sp-custom" min="1" max="240" placeholder="${minutes}"></div>
         <div class="field"><label>Word goal (optional)</label><input type="number" id="sp-goal" min="0" step="50" value="${(last && last.goal) || ''}" placeholder="e.g. 500"></div>
       </div>
-      <div class="field" style="margin-top:12px"><label>Rounds</label><div class="chip-row" id="sp-rounds">${[1, 2, 3, 4, 6].map(n => `<button type="button" class="chip ${n === ((last && last.rounds) || 1) ? 'on' : ''}" data-n="${n}">${n === 1 ? 'Just one' : n + ' sprints'}</button>`).join('')}</div></div>
+      <div class="field" style="margin-top:12px"><label>Rounds</label><div class="chip-row" id="sp-rounds">${[1, 2, 3, 4, 6].map(n => `<button type="button" class="chip ${n === ((last && last.rounds) || 1) ? 'on' : ''}" data-n="${n}">${n === 1 ? 'Just one' : n + ' sprints'}</button>`).join('')}<button type="button" class="chip" data-own>Custom</button></div>
+        <div class="sp-own hidden" id="sp-rounds-own"><input type="number" inputmode="numeric" min="1" max="${MAXROUNDS}" aria-label="How many sprints" placeholder="e.g. 5"><span>sprints</span></div></div>
       <div class="field sp-brk-f" style="margin-top:10px"><label>Break between them</label><div class="chip-row" id="sp-brk">${[2, 5, 10, 15].map(m => `<button type="button" class="chip ${m === ((last && last.brk) || 5) ? 'on' : ''}" data-m="${m}">${m} min</button>`).join('')}</div><span class="hint">A chime (and a notification) when each break is over, then the next sprint starts.</span></div>
-      <div class="field" style="margin-top:12px"><label>Start</label><div class="chip-row" id="sp-lead">${LEADS.map(([v, t]) => `<button type="button" class="chip ${v === ((last && last.lead) || 0) ? 'on' : ''}" data-v="${v}">${t}</button>`).join('')}</div><span class="hint">Not quite ready? Pick a countdown and the sprint starts on its own, with a chime.</span></div>
+      <div class="field" style="margin-top:12px"><label>Start</label><div class="chip-row" id="sp-lead">${LEADS.map(([v, t]) => `<button type="button" class="chip ${v === ((last && last.lead) || 0) ? 'on' : ''}" data-v="${v}">${t}</button>`).join('')}<button type="button" class="chip" data-own>Custom</button></div>
+        <div class="sp-own hidden" id="sp-lead-own"><input type="number" inputmode="numeric" min="1" max="${MAXLEAD}" aria-label="Minutes until it starts" placeholder="e.g. 7"><span>minutes until it starts</span></div><span class="hint">Not quite ready? Pick a countdown and the sprint starts on its own, with a chime.</span></div>
       <label class="check" style="margin-top:12px"><input type="checkbox" id="sp-writer"> Switch to writer mode for the sprint</label>
       <p class="hint" style="margin-top:10px">Only need a rest? <button type="button" class="link-btn" id="sp-breakonly">Start a break timer instead</button></p>`;
     $$('#sp-len .chip', body).forEach(c => c.onclick = () => { $$('#sp-len .chip', body).forEach(x => x.classList.remove('on')); c.classList.add('on'); minutes = +c.dataset.m; $('#sp-custom', body).value = ''; });
-    let rounds = (last && last.rounds) || 1, brk = (last && last.brk) || 5, lead = LEADS.some(([v]) => v === (last && last.lead)) ? last.lead : 0;
-    $$('#sp-lead .chip', body).forEach(c => c.onclick = () => { $$('#sp-lead .chip', body).forEach(x => x.classList.toggle('on', x === c)); lead = +c.dataset.v; });
+    let rounds = (last && last.rounds) || 1, brk = (last && last.brk) || 5, lead = (last && last.lead > 0 && last.lead <= MAXLEAD) ? last.lead : 0;
+    // Rounds and Start: ready-made choices, or Custom, which opens a box for your own number (owner, 27 Dec). An empty box
+    // changes nothing; a number of your own from last time is filled in.
+    const pickOrOwn = (row, own, listed, now, max, set) => {
+      const chips = $$(row + ' .chip', body), box = $(own, body), inp = $('input', box);
+      const show = c => { chips.forEach(x => x.classList.toggle('on', x === c)); box.classList.toggle('hidden', c.dataset.own === undefined); };
+      const typed = () => { const n = Math.round(+inp.value); if (n > 0) set(Math.min(max, n)); };
+      chips.forEach(c => c.onclick = () => { show(c); if (c.dataset.own === undefined) set(+(c.dataset.n || c.dataset.v)); else { typed(); inp.focus(); } });
+      inp.oninput = typed;
+      if (!listed.includes(now)) { inp.value = now; show(chips[chips.length - 1]); }
+    };
+    pickOrOwn('#sp-lead', '#sp-lead-own', LEADS.map(([v]) => v), lead, MAXLEAD, v => { lead = v; });
     const showBrk = () => $('.sp-brk-f', body).classList.toggle('hidden', rounds < 2);
-    $$('#sp-rounds .chip', body).forEach(c => c.onclick = () => { $$('#sp-rounds .chip', body).forEach(x => x.classList.toggle('on', x === c)); rounds = +c.dataset.n; showBrk(); });
+    pickOrOwn('#sp-rounds', '#sp-rounds-own', [1, 2, 3, 4, 6], rounds, MAXROUNDS, v => { rounds = v; showBrk(); });
     $$('#sp-brk .chip', body).forEach(c => c.onclick = () => { $$('#sp-brk .chip', body).forEach(x => x.classList.toggle('on', x === c)); brk = +c.dataset.m; });
     showBrk();
     let breakOnly = false;
@@ -4357,6 +4480,7 @@
     toast(`Your sprint starts in ${leadName(lead)}. The Sprint button counts down. Click it to start now or cancel.`, '', 6000);
   }
   // how long to wait before a sprint starts (minutes)
+  const MAXROUNDS = 20, MAXLEAD = 120;   // your own number of sprints, and minutes until the first one
   const LEADS = [[0, 'Now'], [0.5, 'In 30 sec'], [1, 'In 1 min'], [2, 'In 2 min'], [3, 'In 3 min'], [5, 'In 5 min'], [10, 'In 10 min']];
   const leadName = m => m < 1 ? `${Math.round(m * 60)} seconds` : `${m} minute${m === 1 ? '' : 's'}`;
   // ---- breaks: between rounds, or a timer on its own
@@ -4479,8 +4603,12 @@
 
   // ================================================================== GOALS, DIALS & HISTORY
   // words typed on a given day, across every project
+  // practice in Play counts too (owner, 27 Dec): typed there the same way, kept in its own list of days (play.json)
+  let playDays = {};
+  async function loadPlayDays() { try { const i = await api.playLoad(); playDays = (i && i.days) || {}; } catch {} return playDays; }
+  function setPlayDays(d) { playDays = d || {}; }
   function writtenOn(day, allDays) {
-    const sets = allDays || [...(S.allDays || []), (S.project && S.project.stats.days) || {}];
+    const sets = allDays || [playDays, ...(S.allDays || []), (S.project && S.project.stats.days) || {}];
     return sets.reduce((a, d) => a + Math.max(0, d[day] || 0), 0);
   }
   function dayKey(offset) { const d = new Date(); d.setDate(d.getDate() - offset); return d.toLocaleDateString('en-CA'); }
@@ -4577,13 +4705,13 @@
         </div>
       </div>
       ${paceText(g, total) ? `<div class="pace">${paceText(g, total)}</div>` : ''}
-      <div class="chart-wrap"><div class="chart-cap"><span>Words written, last 14 days (all projects)</span><span>${fmt(week)} this week${window.UnwipHistory ? ` · <button class="link-btn" id="g-history">Full history ›</button>` : ''}</span></div>${historyChart(null, daily)}</div>
+      <div class="chart-wrap"><div class="chart-cap"><span>Words written, last 14 days (books and practice)</span><span>${fmt(week)} this week${window.UnwipHistory ? ` · <button class="link-btn" id="g-history">Full history ›</button>` : ''}</span></div>${historyChart(null, daily)}</div>
       <div class="form-grid" style="margin-top:16px">
         <div class="field"><label>Daily goal (all books)</label><input type="number" id="g-daily" min="0" step="50" value="${daily || ''}" placeholder="e.g. 1000"></div>
         <div class="field"><label>Manuscript goal for this book</label><input type="number" id="g-total" min="0" step="1000" value="${g.total || ''}" placeholder="e.g. 90000"></div>
         <div class="field"><label>Deadline (optional)</label><input type="date" id="g-deadline" value="${g.deadline || ''}" class="date-input"></div>
       </div>
-      <p style="margin-top:10px">Only words you type count towards daily goals and streaks. Pasting and big deletions are left out so the numbers stay honest.</p>`;
+      <p style="margin-top:10px">Only words you type count towards daily goals and streaks, in your books and in Play. Pasting and big deletions are left out so the numbers stay honest.</p>`;
     const gs = $('#g-sprints', body); if (gs) gs.onclick = () => { const c = body.closest('.modal-back'); const x = c && c.querySelector('.m-foot button'); if (x) x.click(); window.UnwipSprints && window.UnwipSprints.open(); };
     const hb = $('#g-history', body); if (hb) hb.onclick = () => { const c = body.closest('.modal-back'); const x = c && c.querySelector('.m-foot button'); if (x) x.click(); window.UnwipHistory.open(); };
     const ok = await modal({ title: 'Goals & progress', body, wide: true, buttons: [{ label: 'Close', value: false, kind: 'ghost' }, { label: 'Save goals', value: true, kind: 'primary' }] });
@@ -4596,7 +4724,7 @@
 
   // ---- front page dashboard
   function renderDashboard(list) {
-    const allDays = list.map(p => p.days || {});
+    const allDays = [playDays, ...list.map(p => p.days || {})];
     const daily = (S.settings || {}).dailyGoal || 0;
     const todayW = writtenOn(today(), allDays);
     let week = 0; for (let i = 0; i < weekSoFar(); i++) week += writtenOn(dayKey(i), allDays);
@@ -5481,18 +5609,18 @@
   })();
 
   // test hooks (used by the automated checks, harmless otherwise)
-  window.__unwip = { pvBook: () => PV.book, sendDocToDocs, renameBook, safeRestart, weekSoFar, fmtToggle, fmtShown, startRename, typewriterActive, moveNodeTo, moveToTrash, moveToDialog, moveOut, navGo, navState: () => ({ back: NAV.back.map(x => x.id), fwd: NAV.fwd.map(x => x.id), show: NAV.show }), goneCheck, setGoneGap: ms => { goneGap = ms; },
+  window.__unwip = { indentOf, scrubLeakedStyles, pvBook: () => PV.book, sendDocToDocs, renameBook, safeRestart, weekSoFar, fmtToggle, fmtShown, startRename, typewriterActive, moveNodeTo, moveToTrash, moveToDialog, moveOut, navGo, navState: () => ({ back: NAV.back.map(x => x.id), fwd: NAV.fwd.map(x => x.id), show: NAV.show }), goneCheck, setGoneGap: ms => { goneGap = ms; },
     editStatuses: () => editStatuses(), folderWords, iconHTML, newTitleFor, statusColor, statusName, statusOptions,   // for corkboard.js
     newEventFrom: seed => editEvent(null, seed), deleteBook: p => deleteBook(p), pageTemplate: root => sheetFor(root) ? sheetTemplate(root) : '<p><br></p>',
     get saveFailing() { return !!troubleRetry; }, pasteContent,
-    S, api, I, $, $$, esc, fmt, makeRoom, countWords, today, editor, editorWrap, on, emit,
+    sheetHead, headName, S, api, I, $, $$, esc, fmt, makeRoom, countWords, today, editor, editorWrap, on, emit,
     modal, copyText, toast, toastAction, confirmBox, promptText, showMenu, quoteToast, placeField, pickIcon,
     goToMatch, searchRegex, findNode, walkTree, rootOf, isInside, currentBlock, scheduleSave, scheduleMeta, saveMetaNow, flushSave,
     renderBinder, refreshPlanView, updateStatus, updateCountsSoon, openDoc, addNode, setWriter, setRevise,
     beginSprint, typewriterScroll, applyTheme, insertCleanHTML, resyncWords, openSplit, takeSnapshot, uid,
     reloadProjectMeta, showLibrary, openProject, leaveProject: () => leaveProject(), importScrivener: () => importScrivener(), DEFAULT_STYLE, setView: v => setView(v), importWordProject: () => importWordProject(), newProjectTemplate: () => newProjectTemplate(), ROOTS,
     tidyBlankLines, sectionDialog, sheetFor, sheetChoices, saveMySheet, quickSheet, sheetFromSelection, scheduleNames, fontOptionsHTML, applyStyle, markScenes, docBlocks, rejectChanges, acceptChanges, isTitlePage, compileManuscript, templateGallery, continueWriting, noteLastPlace, caretOffset,
-    openPreview, snapshotsDialog, openSettings, flushAll, holdSync, isMine, hereName, importSources, goalsDialog, writtenOn, dayKey, streaks, dial, manuscriptWords, openFind, openSearch, splitAtCursor, setMode, level: m => level(m), restoreRange, refreshToolbar, styleForm, applyStyleNow, refreshSnapCount
+    openPreview, snapshotsDialog, openSettings, flushAll, holdSync, isMine, hereName, importSources, goalsDialog, writtenOn, setPlayDays, loadPlayDays, quoteToast, refreshDash: async () => renderDashboard(await api.listProjects()), dayKey, streaks, dial, manuscriptWords, openFind, openSearch, splitAtCursor, setMode, level: m => level(m), restoreRange, refreshToolbar, styleForm, applyStyleNow, refreshSnapCount
   };
 })();
 

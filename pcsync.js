@@ -13,6 +13,7 @@ window.UnwipPCSync = (function () {
   const DEVICE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8.5 20h7M12 16.5V20"/></svg>';
   const mark = () => !status ? CLOUD : status.provider === 'dropbox' ? DROPBOX : status.provider === 'none' && /^This (PC|Mac)$/.test(status.label || '') ? DEVICE : CLOUD;
   const APP = { dropbox: 'Dropbox', onedrive: 'OneDrive', gdrive: 'Google Drive', icloud: 'iCloud' };
+  const HERE = api.platform === 'darwin' ? 'this Mac' : 'this PC', Here = HERE[0].toUpperCase() + HERE.slice(1);
   let status = null, seenAt = 0, busy = false;
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString(); };
   function state() {
@@ -20,7 +21,8 @@ window.UnwipPCSync = (function () {
     if (busy) return { cls: 'busy', text: 'Checking…' };
     if (status.provider === 'none') return { cls: 'off', text: (status.label === 'This PC' || status.label === 'This Mac') ? status.label + ' only' : status.label };
     const app = APP[status.provider];
-    if (status.running === false) return { cls: 'warn', text: `${app} app isn’t running`, long: `The ${app} app isn’t running on this PC, so your changes aren’t reaching your other devices (and theirs aren’t arriving). Start ${app} and it catches up by itself.` };
+    if (status.running === false) return { cls: 'warn', text: `${app} app isn’t running`, long: `The ${app} app isn’t running on ${HERE}, so your changes aren’t reaching your other devices (and theirs aren’t arriving). Start ${app} and it catches up by itself.` };
+    if (status.signedOut) return { cls: 'warn', text: 'Dropbox is signed out', long: `Dropbox is signed out on ${HERE}, so your changes aren’t reaching your other devices (and theirs aren’t arriving). Your books still save here. Sign in to the Dropbox app and it catches up by itself.` };
     if (S.slug && status.lastExternal > seenAt) return { cls: 'news', text: `Updated from another device ${ago(status.lastExternal)}`, long: `Another device changed this book ${ago(status.lastExternal)}, and the changes are in. Changed chapters keep your version in Snapshots.` };
     return { cls: 'ok', text: `${status.label} · in step`, long: `This ${S.slug ? 'book is' : 'library is'} in your ${status.label} folder. The ${app} app keeps it in step with your other devices${status.running ? ' (it’s running)' : ''}. Click to look for changes from other devices right now.` };
   }
@@ -41,7 +43,7 @@ window.UnwipPCSync = (function () {
       let mini = document.getElementById('pc-sync-mini');
       if (!mini) { mini = document.createElement('button'); mini.id = 'pc-sync-mini'; tb.appendChild(mini); mini.onclick = click; }
       mini.className = 'pcs-mini ' + s.cls; mini.hidden = !s.text;
-      mini.innerHTML = mark() + (s.cls === 'warn' || s.cls === 'news' ? '<b class="dbx-warn">⚠</b>' : '') + `<span class="pcs-lab">${status && status.provider !== 'none' ? (busy ? 'Checking…' : doneNote || 'Sync') : 'This PC'}</span>`;
+      mini.innerHTML = mark() + (s.cls === 'warn' || s.cls === 'news' ? '<b class="dbx-warn">⚠</b>' : '') + `<span class="pcs-lab">${status && status.provider !== 'none' ? (busy ? 'Checking…' : doneNote || 'Sync') : Here}</span>`;
       mini.title = (s.long || s.text) + (S.slug && status && status.provider !== 'none' ? '' : '');
     }
   }
@@ -71,7 +73,7 @@ window.UnwipPCSync = (function () {
     if (!S.slug && status && status.provider !== 'none') { U.toast(`Checked your books: ${latest ? `the last change from another device was “${esc(latest.title)}” on ${esc(latest.dev)}, ${ago(latest.modified)}.` : 'nothing from your other devices yet.'} The ${APP[status.provider]} app syncs them by itself, so there’s nothing else to press.`, '', 8000); return; }
     if (S.slug && found) U.toast(`Brought in ${found} change${found === 1 ? '' : 's'} from another device.`);
     else if (s.cls === 'warn') U.toast(esc(s.long), 'warn', 9000);
-    else if (status && status.provider === 'none') U.toast(`${S.slug ? 'This book is' : 'Your books are'} kept on this PC only, so there’s nothing to sync. To share ${S.slug ? 'it' : 'them'} with your phone or other PCs, use Move to… on a book’s ⋯ menu.`, '', 8000);
+    else if (status && status.provider === 'none') U.toast(`${S.slug ? 'This book is' : 'Your books are'} kept on ${HERE} only, so there’s nothing to sync. To share ${S.slug ? 'it' : 'them'} with your phone or other PCs, use Move to… on a book’s ⋯ menu.`, '', 8000);
     else U.toast(`Up to date: nothing new from your other devices. The ${APP[status.provider]} app syncs this book by itself.`, '', 6000);
   }
   U.on('project', () => { seenAt = Date.now(); refresh(); });
@@ -88,12 +90,12 @@ window.UnwipPCSync = (function () {
     let st = null; try { st = await api.syncStatus(slug); } catch { return true; }
     if (!st || st.provider === 'none') return true;
     const app = APP[st.provider] || st.label, offline = navigator.onLine === false;
-    if (!offline && st.running !== false) { warned.delete(slug); return true; }
+    if (!offline && st.running !== false && !st.signedOut) { warned.delete(slug); return true; }
     if (warned.has(slug)) return true;
     warned.add(slug);
     let title = slug; try { title = ((await api.listProjects()).find(p => p.slug === slug) || {}).title || slug; } catch {}
-    const why = offline ? 'This PC isn’t connected to the internet' : `The ${app} app isn’t running on this PC`;
-    return !!(await U.modal({ title: offline ? 'You’re offline' : `${app} isn’t running`, body: `<p>${why}, so if “${esc(title)}” was changed on another device, those changes may not be here yet.</p><p>You can still write. If the other device changed it too, ${app} keeps both versions and Unwip helps you choose${offline ? ' once you’re back online' : ` when ${app} is running again`}.</p>`,
+    const why = offline ? `${Here} isn’t connected to the internet` : st.signedOut ? `Dropbox is signed out on ${HERE}` : `The ${app} app isn’t running on ${HERE}`;
+    return !!(await U.modal({ title: offline ? 'You’re offline' : st.signedOut ? 'Dropbox is signed out' : `${app} isn’t running`, body: `<p>${why}, so if “${esc(title)}” was changed on another device, those changes may not be here yet.</p><p>You can still write. If the other device changed it too, ${app} keeps both versions and Unwip helps you choose${offline ? ' once you’re back online' : st.signedOut ? ' once you’ve signed in again' : ` when ${app} is running again`}.</p>`,
       buttons: [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'Open anyway', value: true, kind: 'primary' }] }));
   };
   return { refresh, click };

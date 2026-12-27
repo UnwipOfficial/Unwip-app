@@ -153,12 +153,18 @@ window.UnwipProof = (function () {
   // the chapter as plain text, a line per paragraph (a typed space at the end of a line is briefly a no-break space: same thing)
   const textOf = root => { const out = []; for (const el of root.children) out.push(el.textContent); return out.join('\n').replace(/\u00a0/g, ' '); };
   const deviceName = () => api.web ? (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'iPad' : 'Browser') : (api.platform === 'darwin' ? 'Mac' : 'PC');
+  // where the writing is: the open book, or a practice piece in Play (owner, 27 Dec). Practice shares one switch and one
+  // folder (_Play/proof), whatever the piece, and syncs with the pieces.
+  const PLAY = '_Play'; let P = null;
+  const slugNow = () => P ? PLAY : S.slug, titleNow = () => P ? 'Practice' : S.project ? S.project.title : '';
+  const docNow = () => P ? P.id : S.docId, edNow = () => P ? $('#pl-editor') : editor;
+  const docTitle = id => { if (P) return P.title || 'Practice'; const f = U.findNode(id); return f ? f.node.title || 'Untitled' : 'Untitled'; };
   const R = { on: false, slug: null, sess: null, last: {}, cur: null, kind: null, kindAt: 0, data: '', dirty: false, timer: 0, lastAt: 0 };
   const onFor = slug => !!(((S.settings || {}).proofOn || {})[slug]);
   const stamp = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
   function newSession() {
     const now = new Date();
-    R.sess = { v: 1, id: `${stamp(now)}-${deviceName()}`.replace(/[^\w-]/g, ''), book: S.project ? S.project.title : '', device: deviceName(), app: window.UNWIP_VERSION || '', started: now.getTime(), titles: {}, ev: [] };
+    R.sess = { v: 1, id: `${stamp(now)}-${deviceName()}`.replace(/[^\w-]/g, ''), book: titleNow(), device: deviceName(), app: window.UNWIP_VERSION || '', started: now.getTime(), titles: {}, ev: [] };
     R.last = {}; R.cur = null; R.dirty = false; R.lastAt = Date.now();
   }
   function push(e) {
@@ -171,10 +177,10 @@ window.UnwipProof = (function () {
     s.ev.push(e); R.dirty = true;
   }
   function watchDoc() {
-    if (!R.on || !S.docId || !editor) return;
+    if (!R.on || !docNow() || !edNow()) return;
     if (!R.sess || Date.now() - R.lastAt > 30 * 60000 && R.sess.ev.length) { flush(); newSession(); }
-    const id = S.docId, text = textOf(editor), f = U.findNode(id);
-    R.sess.titles[id] = f ? f.node.title || 'Untitled' : 'Untitled';
+    const id = docNow(), text = textOf(edNow());
+    R.sess.titles[id] = docTitle(id);
     if (R.last[id] !== text) { push([Date.now() - R.sess.started, id, R.last[id] == null ? 'b' : 'r', 0, 0, text, 0]); R.last[id] = text; }
     R.cur = id;
   }
@@ -195,10 +201,10 @@ window.UnwipProof = (function () {
     R.kindAt = Date.now();
   }
   function onInput() {
-    if (!R.on || !R.sess || !S.docId) return;
+    const here = docNow(); if (!R.on || !R.sess || !here) return;
     if (Date.now() - R.lastAt > 30 * 60000 && R.sess.ev.some(x => x[2] !== 'b')) { flush(); newSession(); watchDoc(); return; }   // a long break: a new session
-    if (R.cur !== S.docId || R.last[S.docId] == null) { watchDoc(); return; }
-    const id = S.docId, a = R.last[id], b = textOf(editor);
+    if (R.cur !== here || R.last[here] == null) { watchDoc(); return; }
+    const id = here, a = R.last[id], b = textOf(edNow()); if (P) R.sess.titles[id] = docTitle(id);
     if (a === b) return;
     let p = 0; const n = Math.min(a.length, b.length);
     while (p < n && a.charCodeAt(p) === b.charCodeAt(p)) p++;
@@ -221,8 +227,8 @@ window.UnwipProof = (function () {
     try { await api.proofWrite(R.slug, s.id, JSON.stringify(s)); } catch (e) { R.dirty = true; console.error('proof', e); }
   }
   function start() {
-    if (!S.slug) return;
-    R.on = true; R.slug = S.slug; newSession(); R.lastAt = Date.now(); watchDoc();
+    if (!slugNow()) return;
+    R.on = true; R.slug = slugNow(); newSession(); R.lastAt = Date.now(); watchDoc();
     clearInterval(R.timer); R.timer = setInterval(flush, 15000);
     renderStatus();
   }
@@ -233,11 +239,11 @@ window.UnwipProof = (function () {
     S.settings = await api.setSettings({ proofOn: map });
   }
   async function setReplay(on) {
-    const map = { ...((S.settings || {}).proofOn || {}) }; if (on) map[S.slug] = true; else delete map[S.slug];
+    const map = { ...((S.settings || {}).proofOn || {}) }; if (on) map[slugNow()] = true; else delete map[slugNow()];
     S.settings = await api.setSettings({ proofOn: map });
     if (on) start(); else await stop();
   }
-  if (editor) {
+  for (const editor of [U.editor, $('#pl-editor')]) if (editor) {
     editor.addEventListener('keydown', onKeyDown, true);
     editor.addEventListener('beforeinput', onBeforeInput, true);
     editor.addEventListener('paste', () => { R.kind = 'p'; R.kindAt = Date.now(); }, true);
@@ -247,6 +253,8 @@ window.UnwipProof = (function () {
   }
   U.on('project', () => { remindHidden = null; stop().then(() => { if (onFor(S.slug)) start(); }); renderRemind(); });
   U.on('doc', () => setTimeout(watchDoc, 0));
+  U.on('playopen', x => { const was = P; P = x; if (R.on && was) { watchDoc(); renderStatus(); } else stop().then(() => { if (P === x && onFor(PLAY)) start(); else renderStatus(); }); });
+  U.on('playclose', () => { stop(); P = null; renderStatus(); });
   U.on('leave', () => { stop(); setTimeout(renderRemind, 0); });   // a screen video keeps going: it isn't about one book
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   window.addEventListener('beforeunload', () => { flush(); });
@@ -257,9 +265,10 @@ window.UnwipProof = (function () {
     // the main menu, Build and Play have their own Record button: it only ever shows the screen video (Replay is
     // for the writing inside a book)
     document.querySelectorAll('.rec-btn').forEach(b => {
-      b.classList.toggle('on', !!V.rec); b.classList.toggle('paused', !!V.paused);
-      b.innerHTML = V.rec ? `<i class="pf-dot${V.paused ? ' off' : ''}"></i>${V.paused ? 'Paused · ' : ''}${clock(recorded())}` : '<i class="pf-dot off"></i><span class="rb-label">Record</span>';
-      b.title = V.rec ? (V.paused ? 'The screen video is paused. Click to resume or stop.' : 'Recording a screen video. Click to pause or stop.') : 'Record: a video of your screen, as proof of writing (also works in Build and Play)';
+      const replay = R.on && !!P && !V.rec && !!b.closest('#play-screen');
+      b.classList.toggle('on', !!V.rec || replay); b.classList.toggle('paused', !!V.paused);
+      b.innerHTML = V.rec ? `<i class="pf-dot${V.paused ? ' off' : ''}"></i>${V.paused ? 'Paused · ' : ''}${clock(recorded())}` : replay ? '<i class="pf-dot"></i><span class="rb-label">Replay on</span>' : '<i class="pf-dot off"></i><span class="rb-label">Record</span>';
+      b.title = V.rec ? (V.paused ? 'The screen video is paused. Click to resume or stop.' : 'Recording a screen video. Click to pause or stop.') : replay ? 'Replay is recording your practice. Click for Record.' : b.closest('#play-screen') ? 'Record: a replay of your practice, or a screen video' : 'Record: a video of your screen, as proof of writing (also works in Build and Play)';
     });
     // phones: a small Record button at the bottom of the book's list (the status bar it normally sits in is hidden)
     const bf = document.getElementById('bf-proof');
@@ -382,7 +391,7 @@ window.UnwipProof = (function () {
   const canVideo = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
 
   async function open() {
-    const inBook = !!S.slug;   // from the main menu, Build or Play: just the screen video (Replay belongs to a book)
+    const inBook = !!slugNow(), what = P ? 'your practice' : 'this book';   // from the main menu or Build: switches for each book, and the screen video
     if (V.rec) {
       const canPause = typeof V.rec.pause === 'function';
       const go = await U.modal({ title: V.paused ? 'Screen video paused' : 'Screen video recording',
@@ -391,7 +400,7 @@ window.UnwipProof = (function () {
       if (go === 'pause') pauseVideo(!V.paused); else if (go === 'stop') stopVideo();
       return;
     }
-    const list = inBook ? await api.proofList(S.slug).catch(() => []) : [];
+    const list = inBook ? await api.proofList(slugNow()).catch(() => []) : [];
     const books = inBook ? [] : await api.listProjects().catch(() => []);
     let info = !api.web && api.videoInfo ? await api.videoInfo(recDir()).catch(() => null) : null;
     let qi = lastQ();
@@ -401,14 +410,14 @@ window.UnwipProof = (function () {
       body.innerHTML = `
         <p class="pf-lead">Show how you wrote it: a replay of your writing, or a video of your screen.</p>
         ${inBook ? '' : `<div class="pf-card"><h3>Replay <span class="pf-tag">small files</span></h3>
-          <p>A record of every change you make in a book, with the time: typing, deleting and pasting. Play it back, save a report, or turn it into a timelapse video. It works on every device, phones and iPads too. Switch it on for a book here; it records whenever that book is open.</p>
-          ${books.length ? `<div class="pf-books">${books.map(b => `<label class="switch-line"><input type="checkbox" data-book="${esc(b.slug)}"${onFor(b.slug) ? ' checked' : ''}> <b>${esc(b.title || b.slug)}</b></label>`).join('')}</div>` : '<p class="pf-small">No books yet. Start one, then switch Replay on for it here or inside the book.</p>'}</div>
+          <p>A record of every change you make in a book, with the time: typing, deleting and pasting. Play it back, save a report, or turn it into a timelapse video. It works on every device, phones and iPads too. Switch it on for a book here, or for your practice in Play; it records whenever that’s open.</p>
+          ${`<div class="pf-books">${[...books, { slug: PLAY, title: 'Practice (Play)' }].map(b => `<label class="switch-line"><input type="checkbox" data-book="${esc(b.slug)}"${onFor(b.slug) ? ' checked' : ''}> <b>${esc(b.title || b.slug)}</b></label>`).join('')}</div>`}</div>
           ${canVideo() ? '<p class="pf-small">A screen video keeps recording as you move between your books, Build and Play.</p>' : ''}`}
         <div class="pf-card${inBook ? '' : ' hidden'}">
           <h3>Replay <span class="pf-tag">small files</span></h3>
-          <p>While it’s on, Unwip notes every change you make in this book, with the time: typing, deleting and pasting. Play it back, save a report anyone can open that shows what was typed and what was pasted, or turn it into a timelapse video. A long writing day is about 1 MB.</p>
+          <p>While it’s on, Unwip notes every change you make in ${what}, with the time: typing, deleting and pasting. Play it back, save a report anyone can open that shows what was typed and what was pasted, or turn it into a timelapse video. A long writing day is about 1 MB.</p>
           <div class="pf-row">
-            <label class="switch-line"><input type="checkbox" id="pf-replay"${R.on ? ' checked' : ''}> <b>Record a replay of this book</b></label>
+            <label class="switch-line"><input type="checkbox" id="pf-replay"${R.on ? ' checked' : ''}> <b>Record a replay of ${what}</b></label>
             <button class="btn" id="pf-list"${list.length ? '' : ' disabled'}>Recordings (${list.length})</button>
           </div>
         </div>
@@ -428,12 +437,12 @@ window.UnwipProof = (function () {
           ${info && info.free != null ? `<p class="pf-small">Free space: <b>${size(info.free)}</b>, about ${Math.max(0, Math.floor(info.free / hour))} hours at this quality. Videos are saved in <b>${esc(info.folder)}</b>.${api.platform === 'darwin' ? ' The first time, your Mac may ask you to allow screen recording for Unwip.' : ''}</p>` : ''}
           ${api.web ? `<p class="pf-small">${window.showSaveFilePicker ? 'You’ll choose where to save it first, and it’s written there as you go.' : 'This browser keeps the video in memory until you stop, then downloads it, so keep browser recordings short (under about 30 minutes).'}</p>` : ''}
           <div class="pf-row"><button class="btn primary" id="pf-video">⏺ Start screen video</button></div>
-          ${inBook ? '' : '<span hidden>'}<label class="switch-line pf-remind-set"><input type="checkbox" id="pf-remind"${remindOn(S.slug) ? ' checked' : ''}> Remind me when this book isn’t being recorded <span class="pf-small">(a red “Not recording” sign stays on screen until you start or resume a screen video)</span></label>${inBook ? '' : '</span>'}`
+          ${S.slug && !P ? '' : '<span hidden>'}<label class="switch-line pf-remind-set"><input type="checkbox" id="pf-remind"${remindOn(S.slug) ? ' checked' : ''}> Remind me when this book isn’t being recorded <span class="pf-small">(a red “Not recording” sign stays on screen until you start or resume a screen video)</span></label>${S.slug && !P ? '' : '</span>'}`
           : `<p>${/iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'iPhones and iPads don’t let web apps record the screen. Use the built-in recorder instead: open Control Centre and tap <b>Screen Recording</b> (add it in Settings › Control Centre if it isn’t there). Replay works here.' : 'This browser can’t record the screen. Replay above still works.'}</p>`}
         </div>
-        <p class="pf-small">Nothing is uploaded anywhere. Replays stay with the book (and in Dropbox if the book is there); videos stay where you save them.</p>`;
-      $$('[data-book]', body).forEach(c => c.onchange = async () => { await setReplayFor(c.dataset.book, c.checked); U.toast(c.checked ? 'Replay is on for that book: it records whenever the book is open.' : 'Replay is off for that book.'); });
-      if (inBook) $('#pf-replay', body).onchange = async e => { await setReplay(e.target.checked); U.toast(e.target.checked ? 'Replay is on for this book: everything you write from now is recorded.' : 'Replay is off for this book.'); };
+        <p class="pf-small">Nothing is uploaded anywhere. ${P ? 'Replays of your practice stay with it (and travel with it when you sync)' : 'Replays stay with the book (and in Dropbox if the book is there)'}; videos stay where you save them.</p>`;
+      $$('[data-book]', body).forEach(c => c.onchange = async () => { await setReplayFor(c.dataset.book, c.checked); U.toast(c.checked ? 'Replay is on: it records whenever that’s open.' : 'Replay is off there.'); });
+      if (inBook) $('#pf-replay', body).onchange = async e => { await setReplay(e.target.checked); U.toast(e.target.checked ? `Replay is on for ${what}: everything you write from now is recorded.` : `Replay is off for ${what}.`); };
       if (inBook) $('#pf-list', body).onclick = () => { closeDlg(); recordings(); };
       const pick = () => { const z = ($('input[name="pf-size"]:checked', body) || {}).value || q.size, f = +(($('input[name="pf-fps"]:checked', body) || {}).value || q.fps); qi = QUALITY.indexOf(qFor(z, f)); try { localStorage.setItem('unwip-video-q', QUALITY[qi].id); } catch {} draw(); };
       $$('input[name="pf-size"], input[name="pf-fps"]', body).forEach(r => r.onchange = pick);
@@ -464,7 +473,7 @@ window.UnwipProof = (function () {
   const shareLabel = st => st.saidWords ? 'of new words typed or dictated' : 'of new words typed';
   async function recordings() {
     await flush();
-    const sessions = await loadSessions(S.slug);
+    const sessions = await loadSessions(slugNow());
     if (!sessions.length) { U.toast('No replays yet. Turn on Replay and write; it’s saved as you go.'); return; }
     const st = pfStats(sessions);
     const body = document.createElement('div'); body.className = 'pf-dialog';
@@ -481,7 +490,7 @@ window.UnwipProof = (function () {
         <td class="pf-acts"><button class="btn small" data-play="${j}">▶ Play</button><button class="btn small" data-vid="${j}" title="Save this session as a video, at real speed or faster">🎬 Video</button><button class="icon-btn small" data-del="${j}" title="Delete this recording">✕</button></td></tr>`).join('')}
       </tbody></table>
       ${st.resync ? `<p class="pf-small">${st.resync} time${st.resync === 1 ? '' : 's'} a chapter had changed while Replay wasn’t watching it (written with Replay off, in another window or on another device); the replay jumps to the new text there and the report says so.</p>` : ''}`;
-    const go = await U.modal({ title: `Replays of “${S.project.title}”`, body, wide: true,
+    const go = await U.modal({ title: `Replays of “${titleNow()}”`, body, wide: true,
       onOpen: back => {
         $$('[data-play]', back).forEach(b => b.onclick = () => { back.querySelector('.m-foot .btn').click(); play([sessions[+b.dataset.play]], recordings); });
         $$('[data-vid]', back).forEach(b => b.onclick = () => { back.querySelector('.m-foot .btn').click(); timelapse([sessions[+b.dataset.vid]], 'speed', recordings); });
@@ -490,7 +499,7 @@ window.UnwipProof = (function () {
           const s = sessions[+b.dataset.del];
           if (!await U.confirmBox('Delete this recording?', `The replay from ${new Date(s.started).toLocaleString()} will be deleted. Your writing isn’t touched.`, 'Delete', true)) return;
           if (R.sess && R.sess.id === s.id) { newSession(); R.cur = null; }
-          await api.proofDelete(S.slug, s.id); back.querySelector('.m-foot .btn').click(); recordings();
+          await api.proofDelete(slugNow(), s.id); back.querySelector('.m-foot .btn').click(); recordings();
         });
       },
       buttons: [{ label: 'Close', value: null, kind: 'ghost' }, { label: 'Make a video…', value: 'video' }, { label: 'Save a report…', value: 'report' }, { label: '▶ Play all', value: 'play', kind: 'primary' }] });
@@ -531,7 +540,7 @@ window.UnwipProof = (function () {
   // ---- the player
   function play(sessions, backTo) {
     const back = document.createElement('div'); back.className = 'pf-back';
-    back.innerHTML = `<div class="pf-shell"><div class="pf-head">${backTo ? '<button type="button" class="pf-backto" title="Back to the recordings (Esc)">‹ Recordings</button>' : ''}<b>Replay · ${esc(S.project ? S.project.title : '')}</b><button class="icon-btn" title="Close (Esc)">✕</button></div><div class="pf-root"></div></div>`;
+    back.innerHTML = `<div class="pf-shell"><div class="pf-head">${backTo ? '<button type="button" class="pf-backto" title="Back to the recordings (Esc)">‹ Recordings</button>' : ''}<b>Replay · ${esc(titleNow())}</b><button class="icon-btn" title="Close (Esc)">✕</button></div><div class="pf-root"></div></div>`;
     document.body.appendChild(back);
     const p = pfPlayer($('.pf-root', back), sessions, ENGINE);
     const close = () => { p.stop(); back.remove(); document.removeEventListener('keydown', key, true); };
@@ -544,7 +553,7 @@ window.UnwipProof = (function () {
 
   // ---- the report: one file anyone can open in a browser, with the numbers and the replay itself
   async function saveReport(sessions) {
-    const st = pfStats(sessions), title = S.project.title;
+    const st = pfStats(sessions), title = titleNow();
     const data = JSON.stringify(sessions);
     let fp = '';
     try { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data)); fp = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch {}
@@ -554,13 +563,13 @@ window.UnwipProof = (function () {
 <style>${REPORT_CSS}</style></head><body><main>
 <p class="brand">unwip · Proof of writing</p>
 <h1>${esc(title)}</h1>
-<p class="sub">A record of how this book was written, made by Unwip as the writing happened. Report saved ${new Date().toLocaleString()}.</p>
+<p class="sub">A record of how ${P ? 'this practice' : 'this book'} was written, made by Unwip as the writing happened. Report saved ${new Date().toLocaleString()}.</p>
 <div class="sum"><div><b>${fmt(st.typedWords)}</b><span>words typed</span></div>${st.saidWords ? `<div><b>${fmt(st.saidWords)}</b><span>words dictated</span></div>` : ''}<div><b>${fmt(st.pastedWords)}</b><span>words pasted or dropped in (${st.pastes.length})</span></div><div><b>${share(st)}%</b><span>${st.saidWords ? 'of new words were typed or dictated' : 'of new words were typed'}</span></div><div><b>${dur(st.active)}</b><span>writing time over ${st.sessions.length} session${st.sessions.length === 1 ? '' : 's'}</span></div></div>
 <h2>Watch it being written</h2><div id="player" class="pf-root"></div>
 <h2>Sessions</h2><table><thead><tr><th>Started</th><th>Writing time</th><th>Words typed</th>${st.saidWords ? '<th>Words dictated</th>' : ''}<th>Words pasted (pastes)</th><th>Characters deleted</th><th>Chapters</th></tr></thead><tbody>${st.sessions.map(row).join('')}</tbody></table>
 <h2>Every paste</h2>${st.pastes.length ? `<table><thead><tr><th>When</th><th>Chapter</th><th>Size</th><th>Starts with</th></tr></thead><tbody>${st.pastes.map(p => `<tr><td>${new Date(p.at).toLocaleString()}</td><td>${esc(titles[p.doc] || '')}</td><td>${fmt(p.words)} words</td><td class="pv">${esc(p.preview)}${p.chars > 160 ? '…' : ''}</td></tr>`).join('')}</tbody></table>` : '<p>Nothing was pasted or dropped in while recording.</p>'}
 <h2>About this record</h2>
-<p>While Replay was on, Unwip noted every change to the book with the time it happened: what was typed, deleted, pasted or dropped in, and what Unwip’s own tools (like find and replace) changed. Pauses longer than 3 seconds are shortened in the player. ${st.saidWords ? 'Words written while the writer had Dictate switched on are counted as dictated: the device’s own dictation put them in, and the player marks those stretches. ' : ''}${st.resync ? `${st.resync} time${st.resync === 1 ? '' : 's'}, a chapter had changed while Replay wasn’t watching it (written with Replay off, in another window or on another device); the replay jumps to the new text at those points. ` : ''}</p>
+<p>While Replay was on, Unwip noted every change with the time it happened: what was typed, deleted, pasted or dropped in, and what Unwip’s own tools (like find and replace) changed. Pauses longer than 3 seconds are shortened in the player. ${st.saidWords ? 'Words written while the writer had Dictate switched on are counted as dictated: the device’s own dictation put them in, and the player marks those stretches. ' : ''}${st.resync ? `${st.resync} time${st.resync === 1 ? '' : 's'}, a chapter had changed while Replay wasn’t watching it (written with Replay off, in another window or on another device); the replay jumps to the new text at those points. ` : ''}</p>
 <p>What it shows is how the words arrived on the page. It can’t, by itself, prove who was typing or where ideas came from.</p>
 ${fp ? `<p class="fp">Fingerprint of the recorded data (SHA-256): <code>${fp}</code></p>` : ''}
 </main>
@@ -635,7 +644,7 @@ pfPlayer(document.getElementById('player'), SESSIONS, { pfPrep: pfPrep, pfApply:
     let cancelled = false, cut = false;
     $('[data-cancel]', prog).onclick = () => { cancelled = true; };
     const keep = $('[data-keep]', prog); if (keep) keep.onclick = () => { cut = true; };
-    const book = S.project ? S.project.title : '';
+    const book = titleNow();
     const ink = '#26231e', paper = '#fbf8f1', accent = '#34528a', pasteBg = 'rgba(238,96,56,.22)';
     const F = tall ? 44 : 40, LH = Math.round(F * 1.55), PAD = tall ? 90 : 220, TOP = tall ? 260 : 210, BOT = tall ? 240 : 150;
     const font = `${F}px "EB Garamond", Georgia, serif`;

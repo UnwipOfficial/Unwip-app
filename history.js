@@ -18,6 +18,8 @@ window.UnwipHistory = (function () {
       const i = list.findIndex(p => p.slug === S.slug);
       if (i >= 0) list[i] = { ...list[i], ...mine }; else list.push(mine);
     }
+    // practice in Play has its own line, like a book
+    const pr = await U.loadPlayDays(); if (Object.values(pr).some(n => n > 0)) list.push({ slug: '_Play', title: 'Practice (Play)', days: pr });
     return list.map(p => ({ slug: p.slug, title: p.title || p.slug, days: p.days || {}, hours: p.hours || {}, mins: p.mins || {} }));
   }
 

@@ -155,7 +155,7 @@ window.UnwipSheets = (function () {
     const di = sh.sections.findIndex(x => /^(description|about|overview|summary)$/i.test(x.trim()));
     return sh.fields.map(f => `<p><b>${esc(f)}:</b> ${val(f)}</p>`).join('')
       + (e.html && di < 0 ? e.html : '')
-      + sh.sections.map((x, i) => `<h2>${esc(x)}</h2>${i === di && e.html ? e.html : '<p><br></p>'}`).join('');
+      + sh.sections.map((x, i) => `${U.sheetHead(x)}${i === di && e.html ? e.html : '<p><br></p>'}`).join('');
   }
   const synopsisOf = t => { t = (t || '').replace(/\s+/g, ' ').trim(); if (t.length <= 140) return t; const s = t.slice(0, 140); const cut = Math.max(s.lastIndexOf('. '), s.lastIndexOf(', ')); return (cut > 60 ? s.slice(0, cut) : s.slice(0, s.lastIndexOf(' '))) + '…'; };
 

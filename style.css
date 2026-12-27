@@ -184,6 +184,14 @@ select, input { font: inherit; color: inherit; }
 .editor p { margin: 0 0 var(--doc-pspace, 0pt); text-indent: var(--doc-indent, 0.5in); }
 .editor.no-first-indent > p:first-child,
 .editor.no-first-indent > :is(h1, h2, h3, .scene) + p { text-indent: 0; }
+/* Safari's engine (iPhone, iPad, Safari on a Mac; app.js sets apple-indent) loses text-indent from a paragraph while you
+   type in it: WebKit bug 307125, on the owner's iPad 27 Dec. There the indent is an empty box one pixel tall at the start
+   of the first line instead. It's only drawn, never part of your text, and every paragraph shows the same indent. */
+@supports selector(:has(a)) {
+html.apple-indent .editor p:not([style*="text-indent"]), html.apple-indent .sp-editor p:not([style*="text-indent"]) { text-indent: 0; }
+html.apple-indent .editor:not(.sheet) p:not(.scene, .img-p, .lit-sys, blockquote p, [style*="text-indent"], .no-first-indent > p:first-child, .no-first-indent > :is(h1, h2, h3, .scene) + p, :has(> img.doc-img:only-child))::before { content: ''; float: left; width: var(--doc-indent, 0.5in); height: 1px; }
+html.apple-indent .sp-editor:not(.sheet-like) p:not([style*="text-indent"])::before { content: ''; float: left; width: 1.5em; height: 1px; }
+}
 .editor p.scene { text-align: center; text-indent: 0; margin: 1em 0; }
 .editor h1 { font: var(--h1-weight, 700) var(--h1-style, normal) var(--h1-size, 20pt)/1.2 var(--h1-font, Georgia), serif; text-align: var(--h1-align, center); margin: var(--h1-before, 24pt) 0 var(--h1-after, 18pt); text-indent: 0; }
 .editor h2 { font: var(--h2-weight, 700) var(--h2-style, normal) var(--h2-size, 16pt)/1.2 var(--h2-font, Georgia), serif; text-align: var(--h2-align, left); margin: var(--h2-before, 18pt) 0 var(--h2-after, 10pt); text-indent: 0; }
@@ -812,7 +820,8 @@ body.in-mood .editor-wrap { overflow: hidden; }
 .tl-axis { position: relative; height: 34px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .tl-axis span { position: absolute; top: 9px; transform: translateX(2px); font-size: 11.5px; color: var(--muted); white-space: nowrap; padding-left: 6px; border-left: 1px solid var(--line); line-height: 16px; }
 .tl-lane { position: relative; border-bottom: 1px dashed var(--line); }
-.tl-lane-label { position: absolute; left: 0; top: 0; bottom: 0; width: 140px; padding: 12px; font-weight: 600; font-size: 13px; background: var(--bg); border-right: 1px solid var(--line); z-index: 1; }
+/* the names stay in sight while the days scroll under them */
+.tl-lane-label { position: sticky; left: 0; float: left; height: 100%; box-sizing: border-box; width: 140px; padding: 12px; font-weight: 600; font-size: 13px; background: var(--bg); border-right: 1px solid var(--line); z-index: 4; }
 .tl-track { position: relative; height: 100%; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-repeat: repeat-x; opacity: 1; }
 .tl-ev { position: absolute; height: 48px; background: var(--bg); border: 1px solid var(--line); border-left: 5px solid var(--ev); border-radius: 7px; padding: 5px 9px; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
 .tl-ev.tight { overflow: visible; padding: 5px 0 5px 6px; } .tl-ev.tight b, .tl-ev.tight span { overflow: visible; text-overflow: clip; width: max-content; max-width: 150px; padding-right: 6px; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper); }
@@ -951,6 +960,12 @@ body.page-flat .page { box-shadow: none; background: transparent; }
 .ty-pad { outline: none; font: 15pt/1.6 Georgia, 'Times New Roman', serif; color: var(--page-ink, var(--text)); min-height: 52px; caret-color: var(--accent); }
 .ty-pad p { margin: 4px 0 0; }
 .ty-pad.no-caret, body.custom-caret .editor { caret-color: transparent; }
+.sp-own { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.sp-own.hidden { display: none; }
+.field .sp-own input[type=number] { width: 110px; flex: none; }
+.sp-own:not(.hidden) + .hint { display: block; margin-top: 8px; }
+/* your place in a chapter opened from the list, until you tap or type (app.js markSpot) */
+.spot-mark { position: absolute; width: 2px; border-radius: 1px; background: var(--accent); opacity: .55; pointer-events: none; }
 .tw-caret { position: fixed; left: 0; top: 0; z-index: 55; pointer-events: none; background: var(--accent); border-radius: 1px; animation: tw-blink 1.06s steps(1) infinite; will-change: transform; }
 .tw-caret.ty-caret { z-index: 75; }
 .tw-caret.glide { transition: transform .085s cubic-bezier(.2,.8,.3,1), height .085s; }
@@ -1152,9 +1167,8 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .modal .m-body .rr-prev p { margin: 0 0 1em; color: inherit; }   /* the dialog greys its paragraphs; the preview must not */
 .rr-prev table { margin: 0 0 1em; }
 .modal .m-body .rr-prev td p:last-child { margin-bottom: 0; }
-.rr-prev.rr-own td { border: 1px solid #c9ced6; background: #f3f6fb; }   /* only a stand-in: Royal Road draws its own table look */
+.rr-prev.rr-own td { border: 1px solid #2c5f86; background: #0d3f63; color: #ffffff; }   /* only a stand-in: Royal Road fills its own tables dark blue */
 .rr-prev.rr-dark { background: #1b1d21; color: #d6d6d6; }
-.rr-prev.rr-dark.rr-own td { border-color: #3c4250; background: #252a33; }
 .rr-codebox { width: 100%; font: 12px/1.4 Consolas, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--text); resize: vertical; }
 @media (max-width: 720px) { .rr-grid { grid-template-columns: 1fr; } .rr-prev { max-height: 40vh; } }
 /* ---- Play: word games (wordplay.js) */
@@ -1363,7 +1377,7 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 
 /* map maker */
 .mp-view { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
-.mp-top { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mp-top { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .mp-title { font-size: 15px; } .mp-saved { color: var(--faint); font-size: 12px; } .mp-sp { flex: 1; }
 .mp-top select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
 .mp-top .btn.on { background: var(--accent-soft); color: var(--accent); }
@@ -1546,7 +1560,9 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .toolbar.tight #sel-block { width: 86px; }
 /* an iPad with a keyboard attached shows its own floating bar at the bottom while you type and doesn't tell the page:
    the page ends above it (mobile.js m-padbar), so the bottom row and the last lines aren't hidden (beta, 27 Oct) */
-html.m-padbar #workspace { bottom: var(--pad-kb, 64px); }
+html.m-padbar #workspace { bottom: var(--pad-kb, 70px); }
+/* and its bottom bar doesn't also leave room for the home bar, which is under all that: it was an empty strip (owner, 27 Dec) */
+html.web.m-padbar .statusbar { padding-bottom: 0; height: 30px; }
 .tb-more { font-size: 18px; letter-spacing: 1px; flex-shrink: 0; }
 .tb-pop { position: fixed; z-index: 700; display: flex; flex-wrap: wrap; gap: 3px; max-width: 320px; padding: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
 .tb-pop select { height: 30px; border: 1px solid var(--line); background: var(--paper); color: var(--text); border-radius: 6px; padding: 0 6px; }
@@ -2777,7 +2793,7 @@ body.pf-quiet .toasts .toast:not(.warn):not(.with-action) { display: none; }
 .br-hit { stroke: transparent; stroke-width: 9; fill: none; cursor: pointer; }
 .br-hit:hover { stroke: rgba(238, 96, 56, .25); }
 .br-pv { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; fill: none; }
-.br-fields { display: grid; grid-template-columns: 110px 1fr; gap: 8px 10px; align-items: end; }
+.br-fields { grid-column: 1 / -1; display: grid; grid-template-columns: 110px 1fr; gap: 8px 10px; align-items: end; }
 .br-fields .br-wide { grid-column: 1 / -1; }
 .br-fields input, .br-side input:not([type]), .br-side textarea, .br-side select, .ar-side select, .ar-side input:not([type]) { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; outline: none; }
 .br-side textarea { resize: vertical; font: 14px/1.5 Georgia, serif; }
@@ -3504,8 +3520,7 @@ body:not(.detailed) #btn-build-book { display: none; }
 body:not(.detailed) #lib-tabs button[data-tab="play"], body:not(.detailed) #lib-tabs button[data-tab="build"], body:not(.lore) #lib-tabs button[data-tab="world"] { display: none; }
 @media (max-width: 720px) { .lib-head .lib-mode { grid-column: 1 / -1; grid-row: 2; width: auto; margin: 0 0 6px; } .lib-head .lib-mode + .lib-tabs { grid-row: 3; } }
 .lib-head { gap: 12px; }
-.selbar .sb-addto { display: none; }
-body.detailed .selbar .sb-addto { display: contents; }
+.selbar .sb-addto { display: contents; }   /* every level (owner, 27 Dec: he looked for it in Focus) */
 body.writer .selbar .sb-addto { display: none; }
 /* Add to… menu (addto.js) */
 .addto-menu { position: fixed; z-index: 700; min-width: 240px; padding: 5px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.2); display: flex; flex-direction: column; animation: fade .12s ease-out; }
@@ -4546,6 +4561,7 @@ html.pw-dragging, html.pw-dragging * { cursor: col-resize !important; user-selec
   .bd-main .bs-shot img { max-height: 30vh; width: auto; max-width: 100%; margin: 0 auto 6px; }
   .bd-main .sg-stage svg { width: min(100%, 40vh); }
   .bd-main .br-svg { max-height: 34vh; }
+  .bd-main .br-wrap .br-pinbox { position: static; align-self: start; box-shadow: none; }   /* beside the letters: pinned, it slid over the boxes below */
 }
 .bp-sheetbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .bp-sheetbar label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
@@ -4590,6 +4606,8 @@ html.pw-dragging, html.pw-dragging * { cursor: col-resize !important; user-selec
 .tl-ev.thread { height: 30px; padding: 5px 10px; border: 2px solid var(--ev); border-radius: 15px; background: var(--paper); }
 .tl-ev.thread span { display: none; }
 .tl-ev.thread.tight { padding: 5px 0 5px 8px; }
+.tl-ev.thread.tight b { position: absolute; left: 2px; bottom: calc(100% + 3px); width: max-content; max-width: var(--room, 150px); padding: 0; font-size: 12.5px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; text-shadow: none; background: color-mix(in srgb, var(--paper) 88%, transparent); border-radius: 4px; }
+.tl-ev.thread.tight.under b { bottom: auto; top: calc(100% + 3px); }
 .tl-ev.thread.far b { visibility: hidden; } .tl-ev.thread.far:hover b { visibility: visible; }
 
 /* Character sheet: numbers worked out from [+N] messages, gear that gives stats, items no longer held, quests */
@@ -4679,7 +4697,7 @@ html.touch-device .ur-btn.icon-btn { min-width: 36px; min-height: 36px; }
 
 /* Settings › LitRPG: the look of the boxes, your own look, symbols, bracket styles (sysbox.js, litrpg.js) */
 .lit-box select { max-width: 320px; }
-.lit-samples { margin: 8px 0 10px; padding: 8px 14px; border: 1px solid var(--line, #dcd8cf); border-radius: 10px; background: var(--page, #fbfaf7); }
+.lit-samples { margin: 8px 0 10px; padding: 8px 14px; border: 1px solid var(--line, #dcd8cf); border-radius: 10px; background: var(--page-bg, var(--paper, #fbfaf7)); color: var(--text); }
 .lit-samples p.lit-sample { line-height: 1.45; }
 .lit-own { margin: 8px 0 2px; }
 .lit-ownrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
@@ -4762,3 +4780,19 @@ svg.gi { display: block; flex: none; }
 .dash-setgoal { display: inline-flex; align-items: center; gap: 6px; }
 .dash-setgoal svg.gi { width: 16px; height: 16px; }
 .pl-stats .pl-flame { display: inline-block; vertical-align: -3px; margin-right: 4px; color: #d9541e; }
+
+/* The ← Back chip belongs to the page: on the Outline, Corkboard, Moodboard, Timeline and Insights it sat on their title */
+body.in-outline .nav-chips { display: none; }
+/* The bar at the bottom stays on one line. An upright iPad or a small window has less room, so the least useful parts go
+   first: words this session, then the small goal bars, then the manuscript total (it's on the main screen and in Goals) */
+.statusbar > * { white-space: nowrap; flex-shrink: 0; }
+.statusbar > .st-spacer { flex-shrink: 1; }
+#st-doc, #st-project { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1240px) { #st-session, #st-session + .st-dot { display: none; } }
+@media (max-width: 1100px) { #st-project .goal-bar { display: none; } }
+@media (max-width: 960px) { #st-project, #st-today + .st-dot, .statusbar .goal-bar { display: none; } }
+/* the trial and Upgrade in the bottom bar: one button in two halves (they open the same window), so the bar is calmer */
+#statusbar .lic-trial { margin: 0; border-radius: 99px 0 0 99px; border-right: 0; padding: 2px 8px 2px 10px; }
+#statusbar .lic-up { margin: 0 0 0 -10px; border-radius: 0 99px 99px 0; padding: 2px 10px 2px 8px; }
+/* iPad mini upright: the page-size buttons make room, or the word count had no space left (pinch still zooms the page) */
+@media (max-width: 800px) { body:not(.writer) #statusbar .st-zoomer { display: none; } }

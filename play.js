@@ -170,9 +170,25 @@ window.UnwipPlay = (function () {
 
   // ================================================================== DATA
   let index = null;
-  async function loadIndex() { if (!index) { try { index = await api.playLoad(); } catch { index = null; } } index = index || { pieces: [], days: {} }; index.pieces = index.pieces || []; index.days = index.days || {}; return index; }
+  // the list of pieces and the words of each day (playmerge.js). It syncs, so what's on the disk may be newer in places:
+  // it's always joined with what's here, never swapped for it
+  const M = window.UnwipPlayMerge;
+  async function loadIndex(again) {
+    if (index && !again) return index;
+    let d = null; try { d = await api.playLoad(); } catch (e) { console.warn('practice list', e); }
+    if (!index) index = M.whole(d || {}); else if (d) absorb(d);
+    return index;
+  }
+  function absorb(d) {
+    const m = M.merge(index, d), mine = new Map(index.pieces.map(p => [p.id, p]));
+    index.pieces = m.pieces.map(p => { const own = mine.get(p.id); if (!own) return p; if (own !== cur) Object.assign(own, p); return own; });
+    if (cur && !index.pieces.includes(cur)) index.pieces.push(cur);   // the one that's open stays while it's open
+    index.gone = m.gone; index.dev = m.dev; index.days = m.days; U.setPlayDays(index.days);
+  }
+  // gone on purpose: written down, so it goes from the other devices too (and a file missing by accident doesn't)
+  async function drop(x) { index.pieces = index.pieces.filter(q => q !== x); M.bury(index, x); if (cur === x) cur = null; await saveIndex(true); await api.playDeletePiece(x.id); }
   let saveT = null;
-  function saveIndex(now) { clearTimeout(saveT); const go = () => api.playSave(index); if (now) return go(); saveT = setTimeout(go, 500); }
+  function saveIndex(now) { clearTimeout(saveT); const go = async () => { saveT = null; try { const m = await api.playSave(index); if (m && m.pieces) absorb(m); } catch (e) { console.warn('practice list not saved, trying again', e); saveT = setTimeout(go, 4000); } }; if (now) return go(); saveT = setTimeout(go, 500); }
   const today = () => new Date().toLocaleDateString('en-CA');
   const dayKey = off => { const d = new Date(); d.setDate(d.getDate() - off); return d.toLocaleDateString('en-CA'); };
   const dayOfYear = () => { const d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 400; };
@@ -249,7 +265,7 @@ window.UnwipPlay = (function () {
       const x = index.pieces.find(q => q.id === row.dataset.id); if (!x) return;
       if (e.target.closest('.pl-del')) {
         if (!(await U.confirmBox('Delete this piece?', `“${esc(x.title || 'Untitled practice')}” will be deleted. This can’t be undone.`, 'Delete', true))) return;
-        index.pieces = index.pieces.filter(q => q !== x); await api.playDeletePiece(x.id); saveIndex(true); renderHome('home'); return;
+        await drop(x); renderHome('home'); return;
       }
       openPiece(x);
     });
@@ -321,7 +337,7 @@ window.UnwipPlay = (function () {
 
   // ================================================================== PLAY EDITOR
   const ed = $('#pl-editor'), side = $('#pl-side');
-  let cur = null, lastWords = 0, timer = null, saveP = null, lastKey = Date.now(), checkT = null;
+  let cur = null, saved = null, saving = Promise.resolve(), lastWords = 0, timer = null, saveP = null, lastKey = Date.now(), checkT = null;
 
   async function newPiece(o) {
     const x = { id: U.uid(), created: Date.now(), updated: Date.now(), words: 0, ...o };
@@ -329,16 +345,24 @@ window.UnwipPlay = (function () {
     await openPiece(x, true);
   }
   async function openPiece(x, fresh) {
-    cur = x;
+    let html = '';
+    if (!fresh) {
+      try { html = await api.playLoadPiece(x.id); } catch { U.toast('This piece can’t be read just now. Nothing is changed; try again in a moment.', 'warn', 7000); return; }
+      // the list came in before the words did: opening it blank would lose them
+      if (html == null && x.words > 0) { U.toast('The words of this piece haven’t reached this device yet. Sync, then open it again.', 'warn', 8000); return; }
+    }
+    cur = x; saved = html || null;
     $('#library').classList.add('hidden'); $('#play-screen').classList.remove('hidden');
-    const html = fresh ? '' : await api.playLoadPiece(x.id);
     ed.innerHTML = html || (x.starter ? `<p>${esc(x.starter)} </p>` : '<p><br></p>');
     lastWords = countWords(ed.innerText);
     $('#pl-title').value = x.title || '';
     $('#pl-kind').textContent = KIND[x.kind] ? KIND[x.kind].join(' ') : 'Play';
     renderBanner(); renderSide(); updateWords();
+    try { const all = await api.listProjects(); U.S.allDays = all.map(p => p.days || {}); } catch {}
+    U.setPlayDays(index.days); showGoal();
     clearInterval(timer); $('#pl-timer').classList.add('hidden');
     if (x.kind === 'warmup' && fresh) startTimer(x.minutes, x.keepGoing);
+    U.emit('playopen', x);
     document.title = (x.title || 'Play') + ' — Unwip';
     ed.focus();
     const r = document.createRange(); r.selectNodeContents(ed.lastElementChild || ed); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r);
@@ -440,14 +464,22 @@ window.UnwipPlay = (function () {
   }
 
   // ---- typing, counting, saving
+  // today against the daily goal, books and practice together
+  function showGoal() { const g = (U.S.settings || {}).dailyGoal || 0, e = $('#pl-goal'); e.classList.toggle('hidden', !g); if (g) e.textContent = `Today ${fmt(U.writtenOn(today()))} / ${fmt(g)}`; }
   function updateWords() { const n = countWords(ed.innerText); $('#pl-words').textContent = `${fmt(n)} word${n === 1 ? '' : 's'}`; return n; }
   ed.addEventListener('input', () => {
     if (!cur) return;
     lastKey = Date.now();
     if (!ed.firstElementChild) ed.innerHTML = '<p><br></p>';
     const n = updateWords(), d = n - lastWords; lastWords = n;
-    if (d > 0 && d <= 30) { index.days[today()] = (index.days[today()] || 0) + d; }
-    cur.words = n; cur.updated = Date.now();
+    // the same rule as in a book: what you type counts, deleting takes it off again, pasting and big cuts don't count
+    if (d && Math.abs(d) <= 30) {
+      const day = today(), goal = (U.S.settings || {}).dailyGoal || 0, was = goal ? U.writtenOn(day) : 0;
+      M.count(index, U.S.deviceId || 'here', day, d, Date.now()); U.setPlayDays(index.days);
+      if (goal && was < goal && U.writtenOn(day) >= goal && U.S.goalCheered !== day) { U.S.goalCheered = day; U.quoteToast(`Daily goal reached: ${fmt(goal)} words!`); }
+      showGoal();
+    }
+    cur.words = n; M.touch(cur);
     if (!cur.title && n >= 3) { const first = ed.innerText.trim().split(/\n/)[0].split(/\s+/).slice(0, 6).join(' '); cur.title = first + '…'; $('#pl-title').value = cur.title; }
     clearTimeout(saveP); saveP = setTimeout(savePiece, 600);
     clearTimeout(checkT); checkT = setTimeout(() => { if (cur.kind === 'exercise') runChecks(); else if (cur.kind === 'mimic') runMimic(); else if (cur.kind === 'word') runWords(); }, 250);
@@ -459,16 +491,62 @@ window.UnwipPlay = (function () {
   });
   ed.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); });
   if (window.UnwipLook && window.UnwipLook.attach) window.UnwipLook.attach(ed);
-  $('#pl-title').addEventListener('input', e => { if (cur) { cur.title = e.target.value; saveIndex(); } });
-  async function savePiece() { if (!cur) return; clearTimeout(saveP); await api.playSavePiece(cur.id, ed.innerHTML); saveIndex(); }
+  $('#pl-title').addEventListener('input', e => { if (cur) { cur.title = e.target.value; M.touch(cur); saveIndex(); } });
+  const savePiece = () => (saving = saving.then(writePiece, writePiece));
+  async function writePiece() {
+    if (!cur) return; clearTimeout(saveP); saveP = null;
+    let x = cur; const html = ed.innerHTML; if (html === saved || (saved == null && !countWords(ed.innerText.replace(x.starter || '', '')))) return;
+    let r; try { r = await api.playSavePiece(x.id, html, saved); } catch (e) { console.warn('practice not saved, trying again', e); saveP = setTimeout(savePiece, 3000); return; }
+    // another device's version of this piece arrived underneath: it stays, and what's on this page becomes its own piece
+    if (r && r.clash) {
+      if (cur !== x) { savePiece(); return; }   // moved to its own piece while this was waiting: saved there
+      const n = M.other(x, U.uid(), `${U.S.device || 'This device'}’s version`); index.pieces.push(n);
+      if (cur === x) { cur = n; $('#pl-title').value = n.title; U.emit('playopen', n); }
+      await api.playSavePiece(n.id, html, null); x = n;
+      U.toast('This piece was also changed on another device. Both are kept in Play: you’re writing in this device’s version.', 'warn', 10000);
+    }
+    if (cur === x) saved = html;
+    await saveIndex(true);
+  }
+  // a sync kept this device's words as their own piece (playsync.js). If that's the page you're on, you stay in them
+  function moved(id, n, words) {
+    if (!index || !cur || cur.id !== id) return; const x = { ...n }; index.pieces.push(x); cur = x; saved = words;
+    if (document.activeElement !== $('#pl-title')) $('#pl-title').value = x.title; U.emit('playopen', x);
+  }
+  const caretAt = () => { const s = getSelection(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return null; const r = document.createRange(); r.selectNodeContents(ed); r.setEnd(s.anchorNode, s.anchorOffset); return r.toString().length; };
+  function caretTo(n) { const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let t, last = null; while ((t = w.nextNode())) { last = t; if (n <= t.length) break; n -= t.length; } if (!last) return; const r = document.createRange(); r.setStart(last, Math.min(n, last.length)); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  // practice changed on another device (the phone and iPad are told by the sync; the PC looks now and then)
+  let looking = null;
+  const fromOutside = () => looking || (looking = look().finally(() => { looking = null; }));
+  async function look() {
+    if (!index) return; const was = M.text(index); await loadIndex(true);
+    const x = cur;
+    if (x) {
+      const disk = saved == null ? null : await api.playLoadPiece(x.id).catch(() => null);
+      if (cur === x && disk != null && disk !== saved) {
+        if (ed.innerHTML === saved) {   // nothing new typed here: show the newer words, the cursor where it was
+          const at = document.activeElement === ed ? caretAt() : null; ed.innerHTML = disk; saved = disk; if (at != null) caretTo(at);
+          lastWords = updateWords(); const p = index.pieces.find(q => q.id === x.id); if (p && document.activeElement !== $('#pl-title')) $('#pl-title').value = p.title || '';
+          U.emit('playopen', x);
+        } else await savePiece();
+      }
+      showGoal();
+    } else if (M.text(index) !== was) { if (tab === 'play' && curView === 'home' && !$('#library').classList.contains('hidden')) renderHome('home'); }
+  }
+  if (api.onPlayChange) api.onPlayChange(() => fromOutside());
+  else { const now = () => { if (document.visibilityState !== 'hidden' && (cur || !$('#library').classList.contains('hidden'))) fromOutside(); }; window.addEventListener('focus', now); setInterval(now, 20000); }
+  // everything still waiting, saved now (a sync or a restart asks first)
+  async function flush() { if (cur) await savePiece(); if (saveT) await saveIndex(true); }
   async function close() {
     clearInterval(timer);
     if (cur) {
       await savePiece();
       // an untouched blank page isn't worth keeping
-      if (!countWords(ed.innerText.replace(cur.starter || '', ''))) { index.pieces = index.pieces.filter(x => x !== cur); api.playDeletePiece(cur.id); }
-      await saveIndex(true);
+      if (!countWords(ed.innerText.replace(cur.starter || '', ''))) { const x = cur; U.emit('playclose'); await drop(x); }
+      else await saveIndex(true);
     }
+    U.emit('playclose');
+    U.setPlayDays(index.days); U.refreshDash().catch(() => {});
     cur = null;
     $('#play-screen').classList.add('hidden'); $('#library').classList.remove('hidden');
     document.title = 'Unwip — Write to finish';
@@ -503,5 +581,5 @@ window.UnwipPlay = (function () {
 
   // first paint if the library is already showing
   if (!$('#library').classList.contains('hidden')) setTab(tab);
-  return { open: () => setTab('play'), setTab, EXERCISES, PROMPTS };
+  return { flush, moved, look: fromOutside, open: () => setTab('play'), setTab, EXERCISES, PROMPTS };
 })();

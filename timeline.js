@@ -135,6 +135,13 @@ window.UnwipTimeline = (function () {
       if (ln.threads) {
         const GAP = 62, home = n => 40 + ln.threads.indexOf(n) * GAP, lead = Math.max(10, Math.min(28, px * 0.45));
         ln.items.forEach(it => { const who = (it.e.chars && it.e.chars.length) ? it.e.chars : ['—']; it.y = who.reduce((a, n) => a + home(n), 0) / who.length; it.top = it.y - 15; it.thread = true; it.tight = it.w < 150; });
+        // two events of the same people on the same day lay exactly on top of each other, so one couldn't be seen or
+        // clicked: they share the day side by side, and every second name goes under the line (27 Dec)
+        const done = new Set();
+        ln.items.forEach(it => { if (done.has(it)) return; const same = ln.items.filter(o => Math.abs(o.y - it.y) < 20 && o.x === it.x); same.forEach(o => done.add(o));
+          if (same.length > 1) { const w = Math.min(...same.map(o => o.w)), one = Math.max(14, (w + 4) / same.length - 4); same.forEach((o, k) => { o.x += k * (one + 4); o.w = k === same.length - 1 && o.span ? o.w - k * (one + 4) : one; o.tight = true; o.under = k % 2 === 1; }); } });
+        // a name too long for its bubble sits above the line, as far as the next event on that height (27 Dec: it ran out of the bubble and the line crossed it out)
+        ln.items.forEach(it => { const next = Math.min(...ln.items.filter(o => o !== it && Math.abs(o.y - it.y) < 40 && o.x > it.x && !!o.under === !!it.under).map(o => o.x)); it.room = Math.max(it.w, Math.min(260, next - it.x - 8)); });
         ln.height = Math.max(2, ln.threads.length) * GAP + 26;
         ln.paths = ln.threads.map((n, i) => {
           const h = home(n), pts = [[0, h]];
@@ -180,7 +187,7 @@ window.UnwipTimeline = (function () {
                 ${ln.paths ? `<svg class="tl-threads" width="${width}" height="${ln.height}" aria-hidden="true">${ln.paths.map(t => `<path d="${t.d}" stroke="${t.c}"/>`).join('')}</svg>` : ''}
                 ${ln.items.map(it => {
                   const chIds = evChapters(it.e), ch = chIds.length ? findNode(chIds[0]) : null, chMore = chIds.length > 1 ? ` +${chIds.length - 1}` : '';
-                  return `<div class="tl-ev ${it.span ? 'span' : ''} ${it.tight ? 'tight' : ''} ${it.thread ? 'thread' : ''} ${it.thread && px < 30 ? 'far' : ''}" data-id="${it.e.id}" title="${it.thread ? esc(it.e.title || 'Untitled event') : ''}" style="left:${it.x}px;top:${it.top != null ? it.top : it.row * ROW + 10}px;width:${it.w}px;--ev:${it.e.color || EV_COLOURS[0]}">
+                  return `<div class="tl-ev ${it.span ? 'span' : ''} ${it.tight ? 'tight' : ''} ${it.thread ? 'thread' : ''} ${it.thread && px < 30 ? 'far' : ''} ${it.under ? 'under' : ''}" data-id="${it.e.id}" title="${it.thread ? esc(it.e.title || 'Untitled event') : ''}" style="left:${it.x}px;top:${it.top != null ? it.top : it.row * ROW + 10}px;width:${it.w}px;--ev:${it.e.color || EV_COLOURS[0]}${it.thread ? `;--room:${it.room}px` : ''}">
                     <i class="tl-grip" title="Drag to make it longer or shorter" aria-hidden="true"></i>
                     <b>${esc(it.e.title || 'Untitled event')}</b>
                     <span>${C && evStart(it.e, T) != null ? `<em class="tl-wd">${esc(C.label(evStart(it.e, T)))}</em>` : ''}${ch ? '§ ' + esc(ch.node.title) + chMore : ''}${(it.e.chars || []).length && T.lanes !== 'chars' ? (ch ? ' · ' : '') + esc(it.e.chars.join(', ')) : ''}</span>
@@ -235,7 +242,7 @@ window.UnwipTimeline = (function () {
         const sx = down.clientX, ox = parseFloat(el.style.left); let moved = 0;
         // the right-hand edge stretches or shrinks it, a day at a time
         if (down.target.closest('.tl-grip')) {
-          const ow = parseFloat(el.style.width), start = evStart(ev, T), len0 = evEnd(ev, T) - start + 1; let len = len0;
+          const start = evStart(ev, T), len0 = evEnd(ev, T) - start + 1, ow = len0 * px - 8; let len = len0;
           const rm = m => { len = Math.max(1, Math.round((ow + 8 + m.clientX - sx) / px)); el.style.width = Math.max(22, len * px - 8) + 'px'; el.classList.add('dragging'); };
           const ru = () => { document.removeEventListener('mousemove', rm); document.removeEventListener('mouseup', ru);
             if (len !== len0) { if (T.mode === 'dates') ev.endDate = len > 1 ? numDay(start + len - 1) : null; else ev.endDay = len > 1 ? start + len - 1 : null; scheduleMeta(); }

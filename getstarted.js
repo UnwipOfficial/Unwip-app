@@ -87,11 +87,13 @@ window.UnwipStart = (function () {
   }
   // until Dropbox is connected, a small reminder on the main screen (hide it for two weeks with ×)
   // (a browser that hasn't promised to keep the storage gets it back after 3 days instead of 14)
+  // the iPhone/iPad app's own copies in the Files app (native.js keepCopy)
+  const filesNote = () => !(window.UnwipNative && window.UnwipNative.keepCopy) ? '' : `<p>Unwip also keeps copies of each book by itself, one a day for the last 10 days you wrote. They’re in the Files app: On My ${/iPhone/.test(navigator.userAgent) ? 'iPhone' : 'iPad'} › ${window.UNWIP_DEV ? 'Unwip Dev' : 'Unwip'}. Deleting the app deletes them too, so keep a copy somewhere else as well.</p>`;
   async function backupFiles() {
     let list = []; try { list = (await api.listProjects()).filter(p => !p.deleted); } catch {}
     if (!list.length) return U.toast('No books to back up yet.');
     const body = document.createElement('div');
-    body.innerHTML = `<p>A backup file holds a whole book (chapters, sheets, images and snapshots). Keep it somewhere safe, like Files, iCloud Drive or email, and open it in Unwip to bring the book back.</p>
+    body.innerHTML = `<p>A backup file holds a whole book (chapters, sheets, images and snapshots). Keep it somewhere safe, like Files, iCloud Drive or email, and open it in Unwip to bring the book back.</p>${filesNote()}
       <div class="sy-list">${list.map(p => `<div class="sy-row"><div><b>${U.esc(p.title || p.slug)}</b><span>${(p.words || 0).toLocaleString()} words</span></div><button class="btn primary" type="button" data-s="${U.esc(p.slug)}">Save</button></div>`).join('')}</div>`;
     // every book in one file, in one tap (the same file the web version's closing screen makes: web-api.js backupAllExport)
     if (list.length > 1 && api.backupAllExport) {

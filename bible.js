@@ -78,7 +78,7 @@ window.UnwipBible = (function () {
     let cur = null;
     for (const el of [...(root ? root.children : [])]) {
       const t = norm(el.textContent);
-      if (/^H[1-6]$/.test(el.tagName)) { cur = { h: t, p: [] }; sections.push(cur); continue; }
+      if (/^H[1-6]$/.test(el.tagName)) { cur = { h: U.headName(t), p: [] }; sections.push(cur); continue; }
       const b = el.querySelector('b, strong'), m = /^([^:]{1,40}):\s*([\s\S]*)$/.exec(t);
       if (!cur && b && m && t.startsWith(norm(b.textContent).replace(/:$/, ''))) { fields.push([m[1].trim(), m[2].trim()]); continue; }
       if (t || el.querySelector('img')) { if (!cur) { cur = { h: '', p: [] }; sections.push(cur); } cur.p.push(el.querySelector('img') && !t ? '[picture]' : t); }
@@ -792,7 +792,7 @@ window.UnwipBible = (function () {
     const sh = chosen || (root && U.sheetFor ? U.sheetFor(root) : null);
     if (!sh) return `<p>${esc(name)}</p>`;
     const nameField = sh.fields.find(f => /\bname\b/i.test(f));
-    return sh.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameField ? esc(name) : ''}</p>`).join('') + sh.sections.map(x => `<h2>${esc(x)}</h2><p><br></p>`).join('');
+    return sh.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameField ? esc(name) : ''}</p>`).join('') + sh.sections.map(x => U.sheetHead(x) + '<p><br></p>').join('');
   }
   const stamp = html => (window.UnwipSeries && window.UnwipSeries.hash ? window.UnwipSeries.hash(norm(html)) : '');
   async function putIn(slug, kind, node, html) {

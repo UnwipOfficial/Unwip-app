@@ -67,6 +67,7 @@ window.UnwipNotes = (function () {
   // first letter typed there goes in with insertHTML, which places it after the span and keeps it on the undo list.
   // From the next letter on, the cursor is in plain text again.
   let made = null;
+  const nextText = c => { const b = U.currentBlock(c); if (!b) return ''; const r = document.createRange(); r.selectNodeContents(b); r.setStartAfter(c); return r.toString(); };
   function cmtEndingAt(r) {
     if (!r || !r.collapsed) return null;
     const n = r.startContainer, o = r.startOffset;
@@ -95,7 +96,16 @@ window.UnwipNotes = (function () {
     e.preventDefault();
     const r = document.createRange(); r.setStartAfter(c); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
     const t = e.data.replace(/ /g, '\u00a0');   // a lone space would be dropped
+    const gap = /^[ \u00a0]/.test(nextText(c));
     document.execCommand('insertHTML', false, `<span>${esc(t)}</span>`);
+    // Safari's engine drops the space that was already there ("the castle| stood" became "castle bigstood"): put it back,
+    // and take off the page's own styles it writes on the letters (27 Dec)
+    const at = getSelection();
+    if (gap && at.rangeCount && editor.contains(at.anchorNode)) {
+      const b = U.currentBlock(at.anchorNode), tail = document.createRange(); if (b) { tail.selectNodeContents(b); tail.setStart(at.anchorNode, at.anchorOffset);
+        if (!/^[ \u00a0]/.test(tail.toString())) { document.execCommand('insertText', false, '\u00a0'); at.modify('move', 'backward', 'character'); } }
+    }
+    if (U.scrubLeakedStyles) U.scrubLeakedStyles();
   });
   editor.addEventListener('input', e => { if (e.inputType !== 'historyUndo') made = null; });
   function comments() {

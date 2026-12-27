@@ -120,10 +120,26 @@ window.UnwipLitRPG = (function () {
     // stays on this line instead of moving down with the cursor
     if (e.key === 'Enter' && !e.shiftKey && cfg().on && cfg().pair) {
       const sel = getSelection(), n = sel.anchorNode, o = sel.anchorOffset;
-      if (sel.isCollapsed && n && n.nodeType === 3 && /^[\]}]\s*$/.test(n.nodeValue.slice(o)) && !n.nextSibling) sel.modify('move', 'forward', 'character');
+      // (not here on an iPhone or iPad: their keyboard corrects the last word after this key press and before the new line,
+      // and finds it by the cursor, so the cursor can't have moved yet; the new line below does it: owner, 27 Dec)
+      if (!APPLE && sel.isCollapsed && n && n.nodeType === 3 && /^[\]}]\s*$/.test(n.nodeValue.slice(o)) && !n.nextSibling) sel.modify('move', 'forward', 'character');
     }
   }, true);
-  editor.addEventListener('input', markSoon);
+  const APPLE = document.documentElement.classList.contains('apple-indent');
+  let splitting = false;
+  if (APPLE) editor.addEventListener('beforeinput', e => {
+    if (splitting || e.inputType !== 'insertParagraph' || e.isComposing || S.programmatic || !cfg().on || !cfg().pair) return;
+    const sel = getSelection(), n = sel.anchorNode, o = sel.anchorOffset;
+    if (!sel.isCollapsed || !n || n.nodeType !== 3 || !/^[\]}]\s*$/.test(n.nodeValue.slice(o)) || n.nextSibling) return;
+    e.preventDefault(); sel.modify('move', 'forward', 'character');
+    splitting = true; try { document.execCommand('insertParagraph'); } finally { splitting = false; }
+  }, true);
+  // the line you're typing gets its box straight away: with a wait, a line that had just become a message kept jumping
+  // between plain text and its box as you typed (owner, 27 Dec, iPad: "jumbled and weird")
+  editor.addEventListener('input', () => {
+    const s = getSelection(); let b = s.rangeCount ? s.anchorNode : null; while (b && b.parentNode !== editor) b = b.parentNode;
+    if (b && b.nodeType === 1 && cfg().on && cfg().look && SYS.test(b.textContent || '') !== b.classList.contains('lit-sys')) { clearTimeout(markT); markSys(); } else markSoon();
+  });
   U.on('doc', () => setTimeout(() => markSys(), 0));
 
   // ---- Settings

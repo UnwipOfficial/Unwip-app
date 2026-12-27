@@ -222,7 +222,7 @@ window.UnwipLook = (function () {
       if (child) { tmp.selectNode(child); const q = tmp.getBoundingClientRect(); if (q.height) return { left: child === n.childNodes[o] ? q.left : q.right, top: q.top, height: q.height, width: 0 }; }
       const q = n.getBoundingClientRect && n.getBoundingClientRect(); if (q && q.height) {
         const cs = getComputedStyle(n); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-        return { left: q.left + (parseFloat(cs.textIndent) || 0), top: q.top, height: Math.min(lh, q.height), width: 0 };
+        return { left: q.left + U.indentOf(n), top: q.top, height: Math.min(lh, q.height), width: 0 };
       }
     }
     return null;
@@ -304,16 +304,33 @@ window.UnwipLook = (function () {
     }
     return layer;
   }
+  // A word that outgrows its line moves to the next one, letters already in the air and all. Each copy follows its real
+  // letter until it lands, wherever that goes (owner, 27 Dec: the word was on the new line, its letters still falling
+  // in the gap it left)
+  const flying = new Set(); let following = 0;
+  const rectOf = r => { const l = [...r.getClientRects()].filter(x => x.width); return l[l.length - 1] || null; };
+  function follow() {
+    following = 0; if (!flying.size) return;
+    for (const f of flying) {
+      const rc = f.r.collapsed ? null : rectOf(f.r); if (!rc) { f.done(); continue; }   // deleted, or swapped for a correction
+      const at = f.layer.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1, x = (rc.left - at.left) / z, y = (rc.top - at.top) / z;
+      if (f.kind !== (f.kind = kindOf(f.r))) f.g.style.cssText += `;height:${rc.height / z}px;` + letterCss(f.r.startContainer.parentElement);
+      if (Math.abs(x - f.x) > .5 || Math.abs(y - f.y) > .5) { f.g.style.left = (f.x = x) + 'px'; f.g.style.top = (f.y = y) + 'px'; }
+    }
+    if (flying.size) following = requestAnimationFrame(follow);
+  }
   const hidden = hasHL ? new Highlight() : null; if (hidden) CSS.highlights.set('unwip-typed', hidden);
+  // the letter's own look, read again whenever its paragraph changes (a line turning into a system message's box mid-word)
+  const letterCss = el => { const cs = getComputedStyle(el); return `font:${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * (el.closest('.page') ? Math.min(2, Math.max(0.8, (look.pageZoom || 100) / 100)) : 1)}px ${cs.fontFamily}; color:${cs.color}; letter-spacing:${cs.letterSpacing};`; };
+  const kindOf = r => { const el = r.startContainer.parentElement, p = el && el.closest('p, h1, h2, h3, li, blockquote, div'); return p ? p.tagName + p.className : ''; };
   function animateLetters(e, scope) {
     if (typing.anim === 'none' || !hidden || e.inputType !== 'insertText' || !e.data || e.data.length > 3 || /^\s+$/.test(e.data)) return;
     const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return;
     const n = sel.anchorNode, o = sel.anchorOffset;
     if (n.nodeType !== 3 || o < e.data.length || !scope.contains(n)) return;
     const r = document.createRange(); r.setStart(n, o - e.data.length); r.setEnd(n, o);
-    const rc = r.getClientRects()[0]; if (!rc || !rc.width) return;
+    const rc = rectOf(r); if (!rc) return;
     const z = parseFloat(document.body.style.zoom) || 1;
-    const cs = getComputedStyle(n.parentElement);
     const g = document.createElement('span');
     g.className = 'tw-ghost ' + typing.anim;
     if (typing.anim === 'strike') g.style.setProperty('--tilt', (Math.random() * 6 - 3).toFixed(1) + 'deg');
@@ -325,10 +342,12 @@ window.UnwipLook = (function () {
       g.textContent = CH[Math.floor(Math.random() * CH.length)];
     }
     const layer = ghostLayer(scope), at = layer.getBoundingClientRect();
-    g.style.cssText = `left:${(rc.left - at.left) / z}px; top:${(rc.top - at.top) / z}px; height:${rc.height / z}px; line-height:${rc.height / z}px; font:${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * (n.parentElement.closest('.page') ? Math.min(2, Math.max(0.8, (look.pageZoom || 100) / 100)) : 1)}px ${cs.fontFamily}; color:${cs.color}; letter-spacing:${cs.letterSpacing};`;
+    g.style.cssText = `left:${(rc.left - at.left) / z}px; top:${(rc.top - at.top) / z}px; height:${rc.height / z}px; line-height:${rc.height / z}px; ${letterCss(n.parentElement)}`;
     layer.appendChild(g);
     hidden.add(r);
-    const done = () => { hidden.delete(r); g.remove(); if (!layer.childElementCount) layer.remove(); };
+    const f = { g, r, layer, kind: kindOf(r), x: (rc.left - at.left) / z, y: (rc.top - at.top) / z };
+    const done = f.done = () => { flying.delete(f); hidden.delete(r); g.remove(); if (!layer.childElementCount) layer.remove(); };
+    flying.add(f); follow();
     g.addEventListener('animationend', done); setTimeout(done, 900);
   }
 

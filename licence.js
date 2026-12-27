@@ -59,6 +59,8 @@ window.UnwipLicence = (function () {
   const TRIAL_DAYS = 30, TRIAL_SOON = 3;
   // other ways to be unlocked: each returns { ok, kind, label } or null (account licence, Apple purchase)
   const sources = [];
+  const APPLE = (STORE && window.UnwipNative && window.UnwipNative.store) || null;   // buying through Apple (native.js)
+  if (APPLE) sources.push(APPLE.source);
 
   // ---- the code itself
   const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -124,7 +126,7 @@ window.UnwipLicence = (function () {
   const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const localDay = () => dayOf(new Date());
   const usedDays = () => { const v = S.settings && S.settings.licUsed; return Array.isArray(v) ? v : []; };
-  const trialStart = () => { if (USE_DAYS) return usedDays().length ? 1 : 0; const v = S.settings && S.settings.licTrial; return v ? +new Date(v) : 0; };
+  const trialStart = () => { if (USE_DAYS) return usedDays().length ? 1 : 0; const v = S.settings && S.settings.licTrial, own = v ? +new Date(v) : 0, ap = APPLE ? APPLE.trialStart : 0; return own && ap ? Math.min(own, ap) : ap || own; };
   const trialLeft = () => {
     if (USE_DAYS) { const u = usedDays(); if (!u.length) return null; return Math.max(0, TRIAL_DAYS - u.length + (u.includes(localDay()) ? 1 : 0)); }
     const s = trialStart(); return s ? Math.ceil((s + TRIAL_DAYS * 864e5 - Date.now()) / 864e5) : null;
@@ -153,12 +155,14 @@ window.UnwipLicence = (function () {
     if (!before) { try { before = ((await api.listProjects()) || []).length > 0; } catch { before = true; } }   // can't tell: be kind
     try { S.settings = await api.setSettings({ licWeb: before ? 'before' : 'new' }); } catch {}
   }
-  const paused = () => webRetired() || webLocked() || (!state.ok && ((ended()) || (TRIAL && !!trialStart() && !trialOn())));
+  const paused = () => webRetired() || webLocked() || (!state.ok && ((ended()) || (TRIAL && !!trialStart() && !trialOn() && !(APPLE && !APPLE.canSell))));
   let touching = null;
   // count today (computers) or start the clock (store apps). Only while not unlocked, and never past the 30th day.
   let settled = false;   // this device's settings have been read in (see the start below); nothing is counted before
-  function touchDay() {
+  function touchDay(force) {
     if (!TRIAL || state.ok || touching || !settled) return touching;
+    // a new person in the App Store app starts it themselves on the welcome screen (begin), told first what it is
+    if (APPLE && !force && !(S.settings && S.settings.onboarded)) return null;
     let add = null;
     if (USE_DAYS) { const u = usedDays(), d = localDay(); if (!u.includes(d) && u.length < TRIAL_DAYS) add = { licUsed: [...u, d] }; }
     else if (!trialStart()) add = { licTrial: new Date().toISOString() };
@@ -170,7 +174,15 @@ window.UnwipLicence = (function () {
     touching = api.setSettings(add).then(st => { S.settings = st; if (existing) setTimeout(launchHello, 600); }).catch(() => {}).finally(() => { touching = null; });
     return touching;
   }
-  async function startTrial() { await touchDay(); apply(); }
+  async function startTrial() { await touchDay(true); apply(); }
+  // the welcome's Start writing: in the App Store app the trial is Apple's free item. false = they closed Apple's sheet
+  async function begin() {
+    if (!APPLE) return true;
+    await refresh();
+    if (state.ok || trialStart()) return true;
+    if (await APPLE.startTrial() === 'cancelled') return false;
+    await startTrial(); return true;
+  }
 
   // ---- after the end date without a key: read and export, but no new writing
   function apply() {
@@ -220,12 +232,12 @@ window.UnwipLicence = (function () {
       + (hook('signIn') ? `<button class="btn small" type="button" data-lic="signIn">I already bought it · Sign in</button>` : '')
       + ((!hook('buy') && !hook('signIn') && !STORE) || BROWSER ? `<button class="btn small${hook('buy') || hook('signIn') ? '' : ' primary'}" type="button" data-lic="key">Enter licence key…</button>` : '');
   }
-  function wire(host) {
+  function wire(host, unlocked) {
     host.querySelectorAll('[data-lic]').forEach(b => b.onclick = async () => {
       const a = b.dataset.lic;
       if (a === 'trial') return startTrial();
       if (a === 'key') return dialog();
-      const fn = hook(a); if (fn) { await fn(); await refresh(); }
+      const fn = hook(a); if (fn) { b.disabled = true; try { await fn(); await refresh(); } finally { b.disabled = false; } if (state.ok && unlocked) unlocked(); }
     });
   }
   function closeWelcome() { const w = document.getElementById('lic-welcome'); if (w) w.remove(); }
@@ -268,7 +280,7 @@ window.UnwipLicence = (function () {
       ${!STORE ? '<button class="btn" type="button" data-lic="key">I have a code</button>' : ''}
       ${hook('restore') ? '<button class="btn ghost" type="button" data-lic="restore">Restore purchases</button>' : ''}</div>
       <p class="lic-fine">*Up to 10 devices in your household.</p>`;
-    return U.modal({ title: 'Unwip', body, buttons: [{ label: 'Close', value: false, kind: 'ghost' }], onOpen: back => { wire(back); back.querySelectorAll('[data-lic]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (state.ok) back.remove(); }, 400))); } });
+    return U.modal({ title: 'Unwip', body, buttons: [{ label: 'Close', value: false, kind: 'ghost' }], onOpen: back => { wire(back, () => back.remove()); back.querySelectorAll('[data-lic]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (state.ok) back.remove(); }, 400))); } });
   }
   // launch day for someone already using Unwip (canvas "First open and the free trial"; owner 15 Dec): their books are
   // all there, the trial starts today, and a code or a purchase can be added now or later. Shown once.
@@ -355,9 +367,17 @@ window.UnwipLicence = (function () {
       } });
     return ok;
   }
+  // Settings in the App Store app: where things stand, Upgrade, and Restore purchases (Apple asks for that one)
+  function drawStore(f, draw) {
+    const t = trialOn() ? `${leftText(trialLeft())} in your free trial` : trialStart() && paused() ? 'Your trial has ended' : 'Free trial';
+    const now = state.ok ? (state.via === 'apple' ? 'Unlocked with your App Store purchase' : 'Unlocked through your Unwip account') : t;
+    f.innerHTML = `<label>${now}</label><div class="lic-set">${!state.ok && hook('buy') ? '<button class="btn" type="button" data-up>Upgrade…</button>' : ''}${!state.ok && hook('restore') ? '<button class="btn ghost" type="button" data-lic="restore">Restore purchases</button>' : ''}</div>`;
+    const up = f.querySelector('[data-up]'); if (up) up.onclick = async () => { await buySheet(); draw(); };
+    wire(f, draw);
+  }
   function settingsSection(host) {
     const f = host.querySelector('#s-licence'); if (!f) return;
-    const draw = () => { f.innerHTML = `<label>${state.ok && state.via === 'account' ? `Unlocked through your Unwip account (${esc(state.label)})` : state.ok ? `Licensed: ${esc(state.label)} key` : BETA_ENDS ? 'No licence key yet' : 'Free until launch: no key needed yet'}</label>${STORE ? '' : `<button class="btn" type="button">${state.ok ? 'Change key…' : 'Enter licence key…'}</button>`}`; const kb = f.querySelector('button'); if (kb) kb.onclick = async () => { await dialog(); draw(); }; };   // the App Store version has no key box (Apple's rule): codes are redeemed on unwip.app/account
+    const draw = () => { if (STORE) return drawStore(f, draw); f.innerHTML = `<label>${state.ok && state.via === 'account' ? `Unlocked through your Unwip account (${esc(state.label)})` : state.ok ? `Licensed: ${esc(state.label)} key` : BETA_ENDS ? 'No licence key yet' : 'Free until launch: no key needed yet'}</label>${STORE ? '' : `<button class="btn" type="button">${state.ok ? 'Change key…' : 'Enter licence key…'}</button>`}`; const kb = f.querySelector('button'); if (kb) kb.onclick = async () => { await dialog(); draw(); }; };   // the App Store version has no key box (Apple's rule): codes are redeemed on unwip.app/account
     draw();
     // your Unwip account (account.js), under the key, once accounts are switched on
     if (window.UnwipAccount && window.UnwipAccount.on) {
@@ -376,5 +396,5 @@ window.UnwipLicence = (function () {
     settled = true;
     await refresh(); setTimeout(maybeWarn, 8000);
   })();
-  return { webLocked, webNotice, browser: BROWSER, check, clean, dialog, refresh, settingsSection, addSource, nudge, startTrial, get state() { return state; }, get paused() { return paused(); }, get trial() { return TRIAL ? { started: trialStart() || null, left: trialLeft(), on: trialOn(), useDays: USE_DAYS, used: USE_DAYS ? usedDays().length : null } : null; }, STORE, TRIAL, buySheet, haveCode, hook, launchHello, TRIAL_DAYS, BETA_ENDS, _test: { decode, appMajor } };
+  return { webLocked, webNotice, browser: BROWSER, check, clean, dialog, refresh, settingsSection, addSource, nudge, startTrial, begin, get state() { return state; }, get paused() { return paused(); }, get trial() { return TRIAL ? { started: trialStart() || null, left: trialLeft(), on: trialOn(), useDays: USE_DAYS, used: USE_DAYS ? usedDays().length : null } : null; }, STORE, TRIAL, buySheet, haveCode, hook, launchHello, TRIAL_DAYS, BETA_ENDS, _test: { decode, appMajor } };
 })();

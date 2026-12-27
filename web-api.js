@@ -198,6 +198,13 @@
     try { for (const f of (await FS.list('app/fonts')).files) files.push({ name: '_fonts/' + f, data: await FS.read(`app/fonts/${f}`) }); } catch {}
     return zipFiles(files);
   }
+  // the name of a book's copies in the Files app: its title, and its folder's name too when another book has that title
+  // (or they would share one file)
+  async function copyName(slug) {
+    const all = await listProjects(), me = all.find(p => p.slug === slug); if (!me || me.damaged || me.deleted) return null;
+    const t = slugify(me.title || slug);
+    return all.some(p => p.slug !== slug && slugify(p.title || p.slug).toLowerCase() === t.toLowerCase()) ? (slug.startsWith(t) ? slug : `${t} (${slug})`) : t;
+  }
   async function restoreArchive(files, suffix) {
     const pj = files.find(f => f.name === 'project.json');
     if (!pj) throw new Error('This isn’t an Unwip backup.');
@@ -391,6 +398,8 @@
       const keep = new Set(all.slice(-20)), days = new Set();
       for (const f of all.slice(0, -20).reverse()) { const d = f.slice(0, 10); if (!days.has(d) && days.size < 14) { days.add(d); keep.add(f); } }
       for (const f of all) if (!keep.has(f)) await FS.removeTree(`${b}/${f}`);
+      // the iPhone/iPad app also keeps a copy you can see in the Files app (native.js); it never holds this up
+      if (window.UnwipNative && window.UnwipNative.keepCopy) copyName(slug).then(n => n && window.UnwipNative.keepCopy(slug, n, () => projectArchive(slug))).catch(() => {});
       return stamp;
     },
     async clipboardWrite(html, text) {
@@ -420,7 +429,7 @@
       return out;
     },
     async proofRead(slug, name) { return FS.text(`${pdir(slug)}/proof/${String(name).replace(/[^\w-]/g, '')}.json`); },
-    async proofWrite(slug, name, text) { await FS.write(`${pdir(slug)}/proof/${String(name).replace(/[^\w-]/g, '')}.json`, String(text)); if (window.UnwipDropbox && window.UnwipDropbox.changed) window.UnwipDropbox.changed(); return true; },
+    async proofWrite(slug, name, text) { await FS.write(`${pdir(slug)}/proof/${String(name).replace(/[^\w-]/g, '')}.json`, String(text)); if (slug !== '_Play' && window.UnwipDropbox && window.UnwipDropbox.changed) window.UnwipDropbox.changed(); return true; },
     async proofDelete(slug, name) { await FS.remove(`${pdir(slug)}/proof/${String(name).replace(/[^\w-]/g, '')}.json`); return true; },
     async fullscreen(on) { try { if (on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch {} return !!document.fullscreenElement; },
     async setZoom(f) { const z = Math.min(1.5, Math.max(0.75, +f || 1)); document.documentElement.style.zoom = z; return z; },
@@ -451,7 +460,7 @@
       await FS.remove(`${pdir(slug)}/${file}`); return true;
     },
     watchProject: async () => true,
-    onExternalChange: on('external'), onBuildChange: on('build'),
+    onExternalChange: on('external'), onBuildChange: on('build'), onPlayChange: on('play'),
     // for dropbox.js (web only): the file store, and a way to tell the app something changed
     // a zipped Scrivener project (from Dropbox's download, dbximport.js), read the same way as a picked folder
     async __readScrivZip(buf, name) {
@@ -514,10 +523,14 @@
     updateState: async () => ({ status: 'idle', current: window.UNWIP_VERSION || 'web', auto: false }),
     updatePrevious: async () => ({ version: null }), updateGoBack: async () => ({ status: 'error', error: 'Not on the web version.' }),
     relaunch: async () => location.reload(),
-    playLoad: async () => FS.json(`${LIB}/_Play/play.json`, { pieces: [], days: {} }),
-    playSave: async index => { await FS.write(`${LIB}/_Play/play.json`, JSON.stringify(index, null, 2)); return true; },
-    playLoadPiece: async id => (await FS.text(`${LIB}/_Play/pieces/${safeId(id)}.html`)) || '',
-    playSavePiece: async (id, html) => { await FS.write(`${LIB}/_Play/pieces/${safeId(id)}.html`, html); return true; },
+    // Practice. It syncs (27 Dec), so nothing here writes over a file without reading it first: the list is joined with
+    // the one on this device (playmerge.js), and a piece that changed underneath is reported instead of replaced
+    playLoad: async () => { const M = window.UnwipPlayMerge, t = await FS.text(`${LIB}/_Play/play.json`), j = t == null ? null : M.parse(t);
+      if (t && !j) await FS.write(`${LIB}/_Play/play (damaged ${Date.now()}).json`, t);
+      return M.whole(j || {}); },
+    playSave: async index => window.UnwipPlaySync.one(async () => { const M = window.UnwipPlayMerge, at = `${LIB}/_Play/play.json`, t = await FS.text(at), m = M.merge((t && M.parse(t)) || {}, index), out = M.text(m); if (out !== t) await FS.write(at, out); return m; }),
+    playLoadPiece: async id => { const t = await FS.text(`${LIB}/_Play/pieces/${safeId(id)}.html`); return t == null ? null : t; },
+    playSavePiece: async (id, html, known) => window.UnwipPlaySync.one(async () => { const at = `${LIB}/_Play/pieces/${safeId(id)}.html`, t = await FS.text(at); if (t != null && t !== html && t !== known) return { clash: true }; if (t !== html) await FS.write(at, html); return true; }),
     playDeletePiece: async id => { await FS.remove(`${LIB}/_Play/pieces/${safeId(id)}.html`); return true; },
     buildList: async () => { const out = []; for (const k of await FS.keys(`${LIB}/_Build/items/`)) { if (!/\/[\w-]+\.json$/.test(k)) continue; const x = await FS.json(k, null); if (x && x.id) out.push({ id: x.id, kind: x.kind, title: x.title, created: x.created, updated: x.updated, thumb: x.thumb || '', world: x.world || '' }); } return out; },
     buildLoad: async id => FS.json(`${LIB}/_Build/items/${safeId(id)}.json`, null),
