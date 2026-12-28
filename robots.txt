@@ -1,4 +1,4 @@
-# unwip.app: everything may be read by search engines. The website is /get/; the bare address is the web app.
+# unwip.app: everything may be read by search engines. The bare address is the one to list; it sends newcomers to the website at /get/.
 User-agent: *
 Allow: /
 
