@@ -9,10 +9,14 @@ window.UnwipAccount = (function () {
   'use strict';
   const U = window.__unwip; if (!U) return null;
   const { esc, S } = U;
-  const ON = !!(window.UNWIP_ACCOUNTS || window.UNWIP_STORE);
+  // Unwip Dev only: the test copy of the licence server (server/testing/), from tools/test-server.json by way of
+  // web-build.py --dev. Never the real Unwip: both the Dev mark and the test server's own key are needed.
+  const TS = window.UNWIP_DEV && window.UNWIP_TEST_SERVER && window.UNWIP_TEST_SERVER.api && window.UNWIP_TEST_SERVER.key ? window.UNWIP_TEST_SERVER : null;
+  const ON = !!(window.UNWIP_ACCOUNTS || window.UNWIP_STORE || TS);
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-  const API = (local && window.__UNWIP_API_TEST) || window.UNWIP_API || 'https://api.unwip.app';
+  const API = (local && window.__UNWIP_API_TEST) || (TS && TS.api) || window.UNWIP_API || 'https://api.unwip.app';
   let SERVER_KEY = '';          // the licence server's public key: set on go-live day (server/tools/makekeys.mjs)
+  if (TS) SERVER_KEY = TS.key;
   if (local && window.__UNWIP_ACC_TEST_KEY) SERVER_KEY = window.__UNWIP_ACC_TEST_KEY;
   // nothing offers to sign in until the licence server is there to sign in to (its key is set on go-live day)
   const LIVE = ON && !!SERVER_KEY;

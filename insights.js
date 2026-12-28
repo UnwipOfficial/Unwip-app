@@ -56,7 +56,7 @@ window.UnwipInsights = (function () {
   }
   const COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#65a30d', '#c026d3', '#0d9488', '#ea580c', '#4f46e5'];
   const colorOf = i => COLORS[i % COLORS.length];
-  const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const initials = n => n.split(/\s+/).map(w => (w.match(/[\p{L}\p{N}]/u) || [''])[0]).join('').slice(0, 2).toUpperCase();
 
   // ---------------------------------------------------------------- drawing
   async function render() {
@@ -158,7 +158,12 @@ window.UnwipInsights = (function () {
     const colorFor = new Map(order.map((pi, k) => [people[pi].id, colorOf(k)]));
     // point of view: what you chose, or a best guess (first person, or whoever is named most)
     const povOf = (n, i) => {
-      if (n.pov) { const p = people.find(x => x.id === n.pov); return { id: n.pov, label: n.pov === 'first' ? 'I' : p ? p.name : '?', set: true }; }
+      // set here or in the Outline, which can hold several in order (pov.js)
+      const l = window.UnwipPov.list(n);
+      if (l.length) {
+        const ids = l.map(t => { if (t === window.UnwipPov.FIRST) return 'first'; const p = people.find(x => [...x.names].some(m => m.toLowerCase() === t.toLowerCase())); return p ? p.id : t; });
+        return { id: ids[0], ids, many: l.length, label: l.length > 1 ? l.join(' → ') : ids[0] === 'first' ? 'I' : l[0], first: l[0], set: true };
+      }
       if (!stats[i].words) return null;
       if (stats[i].fp > 0.02) return { id: 'first', label: 'I', set: false };
       let best = -1, bi = -1; order.forEach(pi => { if (grid[pi][i] > best) { best = grid[pi][i]; bi = pi; } });
@@ -173,9 +178,9 @@ window.UnwipInsights = (function () {
     body.innerHTML = `
       <div class="ch-scroll"><table class="ch-grid">
         <thead><tr><th class="ch-name">Chapter</th>${chs.map((n, i) => `<th title="${esc(n.title || '')}"><button class="ch-h" data-i="${i}">${esc(num(n, i))}</button></th>`).join('')}<th class="ch-gap">Longest absence</th></tr>
-        <tr class="ch-pov"><th class="ch-name">Point of view</th>${chs.map((n, i) => { const v = povs[i]; return `<td><button class="ch-povb ${v && !v.set ? 'guess' : ''}" data-i="${i}" title="${v ? esc(v.label) + (v.set ? '' : ' (best guess, click to set)') : 'Click to set'}" style="${v ? `--c:${v.id === 'first' ? '#64748b' : colorFor.get(v.id) || '#64748b'}` : ''}">${v ? esc(v.id === 'first' ? 'I' : initials(v.label)) : '+'}</button></td>`; }).join('')}<td></td></tr></thead>
+        <tr class="ch-pov"><th class="ch-name">Point of view</th>${chs.map((n, i) => { const v = povs[i]; return `<td><button class="ch-povb ${v && !v.set ? 'guess' : ''}" data-i="${i}" title="${v ? esc(v.label) + (v.set ? '' : ' (best guess, click to set)') : 'Click to set'}" style="${v ? `--c:${v.id === 'first' ? '#64748b' : colorFor.get(v.id) || '#64748b'}${v.many > 1 ? `;background:linear-gradient(135deg, var(--c) 50%, ${colorFor.get(v.ids.find(x => x !== v.id)) || '#64748b'} 50%)` : ''}` : ''}">${v ? esc(v.id === 'first' ? 'I' : v.many > 1 ? new Set(v.ids).size : initials(v.label)) : '+'}</button></td>`; }).join('')}<td></td></tr></thead>
         <tbody>${order.map(pi => { const p = people[pi], g = gapOf(pi), c = colorFor.get(p.id);
-          return `<tr><th class="ch-name"><i style="background:${c}"></i>${esc(p.name)}<small>${totals[pi].toLocaleString()}</small></th>${grid[pi].map((v, i) => `<td class="${g[0] >= 3 && i >= g[1] && i <= g[2] ? 'gapcell' + (i === g[1] ? ' gs' : '') + (i === g[2] ? ' ge' : '') : ''}">${v ? `<button class="ch-dot ${povs[i] && povs[i].id === p.id ? 'pov' : ''}" data-p="${pi}" data-i="${i}" title="${esc(p.name)} · ${esc(chs[i].title || '')}: ${v} mention${v === 1 ? '' : 's'}" style="--c:${c};--s:${(0.35 + 0.65 * Math.sqrt(v / max)).toFixed(2)}"></button>` : ''}</td>`).join('')}
+          return `<tr><th class="ch-name"><i style="background:${c}"></i>${esc(p.name)}<small>${totals[pi].toLocaleString()}</small></th>${grid[pi].map((v, i) => `<td class="${g[0] >= 3 && i >= g[1] && i <= g[2] ? 'gapcell' + (i === g[1] ? ' gs' : '') + (i === g[2] ? ' ge' : '') : ''}">${v ? `<button class="ch-dot ${povs[i] && (povs[i].ids || [povs[i].id]).includes(p.id) ? 'pov' : ''}" data-p="${pi}" data-i="${i}" title="${esc(p.name)} · ${esc(chs[i].title || '')}: ${v} mention${v === 1 ? '' : 's'}" style="--c:${c};--s:${(0.35 + 0.65 * Math.sqrt(v / max)).toFixed(2)}"></button>` : ''}</td>`).join('')}
             <td class="ch-gap">${g[0] >= 3 ? `<button class="ch-gapb" data-i="${g[1]}">${g[0]} chapters <small>(${esc(num(chs[g[1]], g[1]))}–${esc(num(chs[g[2]], g[2]))})</small></button>` : ''}</td></tr>`; }).join('')}</tbody>
       </table></div>
       ${unseen.length ? `<p class="in-foot">Not in the manuscript yet: ${unseen.slice(0, 12).map(esc).join(', ')}${unseen.length > 12 ? '…' : ''}</p>` : ''}
@@ -185,9 +190,11 @@ window.UnwipInsights = (function () {
     $$('.ch-povb', body).forEach(b => b.onclick = e => {
       const i = +b.dataset.i, n = chs[i], r = b.getBoundingClientRect();
       const set = v => { if (v) n.pov = v; else delete n.pov; U.scheduleMeta(); render(); };
+      // several: changed in the Outline, so one tap here can't wipe the order they switch in
+      if (povs[i] && povs[i].many > 1) return U.showMenu(r.left, r.bottom + 4, [{ label: 'Change in the Outline…', action: () => U.setView('outline') }]);
       U.showMenu(r.left, r.bottom + 4, [
-        ...order.slice(0, 14).map(pi => ({ label: people[pi].name + (n.pov === people[pi].id ? '  ✓' : ''), action: () => set(people[pi].id) })),
-        { sep: true }, { label: 'First person (I)' + (n.pov === 'first' ? '  ✓' : ''), action: () => set('first') }, { label: 'Not set (guess for me)', action: () => set(null) }]);
+        ...order.slice(0, 14).map(pi => ({ label: people[pi].name + (povs[i] && povs[i].set && povs[i].id === people[pi].id ? '  ✓' : ''), action: () => set(people[pi].name) })),
+        { sep: true }, { label: 'First person (I)' + (povs[i] && povs[i].set && povs[i].id === 'first' ? '  ✓' : ''), action: () => set(window.UnwipPov.FIRST) }, { label: 'Not set (guess for me)', action: () => set(null) }]);
     });
   }
 

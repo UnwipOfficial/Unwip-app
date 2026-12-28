@@ -36,7 +36,7 @@ window.UnwipCork = (function () {
             <textarea class="ck-syn" placeholder="${isF ? 'What this part covers…' : 'What happens…'}">${esc(n.synopsis || '')}</textarea>
             <div class="ck-foot">
               ${isF ? `<span class="ck-chip">${count} item${count === 1 ? '' : 's'}</span>` : `<button class="ck-chip ck-status" title="Click to change status (right-click to edit labels)">${esc(statusName(n.status))}</button>`}
-              ${n.pov ? `<span class="ck-chip pov">${esc(n.pov)}</span>` : ''}
+              ${n.pov ? `<span class="ck-chip pov">${esc(window.UnwipPov.label(n))}</span>` : ''}
               <span class="ck-words">${fmt(words)}</span>
               <button class="ck-open" title="${isF ? 'Open this folder' : 'Open in the editor'}">${isF ? 'Open ›' : 'Write ›'}</button>
             </div>

@@ -233,8 +233,8 @@ window.UnwipStuck = (function () {
   function characterNames() {
     const out = [], root = S.project.binder.find(n => n.root && n.kind === 'characters');
     if (root) U.walkTree(root.children || [], n => { if (n.type === 'doc' && !n.map && n.title) out.push(n.title.trim()); });
-    const f = S.docId && U.findNode(S.docId), pov = f && f.node.pov && f.node.pov.trim();
-    if (pov && !out.some(t => t.toLowerCase() === pov.toLowerCase())) out.unshift(pov);
+    const f = S.docId && U.findNode(S.docId), povs = f ? window.UnwipPov.list(f.node).filter(p => p !== window.UnwipPov.FIRST) : [], pov = povs[0];
+    for (const pov of [...povs].reverse()) if (!out.some(t => t.toLowerCase() === pov.toLowerCase())) out.unshift(pov);
     return { names: [...new Set(out)], pov };
   }
   function interviewView(body, show) {
@@ -267,7 +267,7 @@ window.UnwipStuck = (function () {
   }
   async function interview(who, setId) {
     if (!S.project) { U.toast('Open a book first.'); return; }
-    if (!who) { const f = S.docId && U.findNode(S.docId); who = (f && f.node.pov) || 'my character'; }
+    if (!who) { const f = S.docId && U.findNode(S.docId); who = (f && window.UnwipPov.list(f.node).find(p => p !== window.UnwipPov.FIRST)) || 'my character'; }
     if (!setId) setId = (S.settings && S.settings.interviewSet) || 'main';
     if (setId === 'mine' && !myQs()) setId = 'main';
     try { S.settings = await U.api.setSettings({ interviewSet: setId }); } catch {}

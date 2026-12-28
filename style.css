@@ -371,6 +371,13 @@ body.writer .side-x, body.writer #rp-close { display: none !important; }
 .ac-item .ac-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-item .ac-kind { font-size: 11px; color: var(--muted); }
 .ac-item .ac-of { font-size: 11px; color: var(--faint); }
+/* a phone: the names in a row above the keyboard, which the cursor's line always keeps clear of */
+@media (max-width: 720px) {
+  .ac-pop { left: 0; right: 0; bottom: var(--m-kb, 0px); max-width: none; min-width: 0; z-index: 71; display: flex; gap: 6px; padding: 5px 8px; overflow-x: auto; border-width: 1px 0 0; border-radius: 0; background: var(--panel); box-shadow: none; scrollbar-width: none; touch-action: pan-x; }
+  .ac-pop::-webkit-scrollbar, .ac-pop .ac-hint, .ac-pop .ac-kind, .ac-pop .ac-of { display: none; }
+  .ac-pop .ac-item { flex: 0 0 auto; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; font-size: 15px; } .ac-pop .ac-item.on { background: var(--accent-soft); border-color: var(--accent); }
+}
+.m-fbar button.m-flink { font-family: var(--ui); font-weight: 600; }
 .ac-hint { font-size: 11px; color: var(--faint); padding: 3px 9px 2px; border-top: 1px solid var(--line); margin-top: 3px; }
 
 /* ---------- status bar buttons, sprints, goals ---------- */
@@ -607,7 +614,7 @@ body.detailed .doc-synopsis { display: block; }
 .ol-status-bar { display: flex; width: 260px; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
 .ol-status-bar i { background: var(--st); }
 .ol-table { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.ol-row { display: grid; grid-template-columns: var(--ol-cols, 34px minmax(160px, 1.1fr) minmax(220px, 2.4fr) 120px 120px 70px); gap: 10px; align-items: start; padding: 8px 12px; border-top: 1px solid var(--line); }
+.ol-row { display: grid; grid-template-columns: var(--ol-cols, 34px minmax(160px, 1.1fr) minmax(220px, 2.4fr) 150px 120px 70px); gap: 10px; align-items: start; padding: 8px 12px; border-top: 1px solid var(--line); }
 .ol-scroll { overflow-x: auto; }
 .ol-plot-h { display: flex; flex-direction: column; gap: 1px; border-left: 3px solid var(--pc); padding-left: 8px; text-transform: none; letter-spacing: 0; }
 .ol-plot-name { font: 600 13px var(--ui); color: var(--text); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; } .ol-plot-name:hover { text-decoration: underline; }
@@ -616,7 +623,21 @@ body.detailed .doc-synopsis { display: block; }
 .ol-plot-c.on { border-left-color: var(--pc); background: color-mix(in srgb, var(--pc) 10%, transparent); border-radius: 0 6px 6px 0; }
 .ol-plot { width: 100%; border: 0; background: transparent; resize: none; font: inherit; font-size: 13px; color: var(--text); padding: 2px 0; overflow: hidden; }
 .ol-plot:focus { outline: 1px solid var(--accent); border-radius: 4px; }
-.ol-plot-add { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.ol-tools { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 13px; color: var(--muted); } .ol-tools .btn { flex-shrink: 0; }
+.ol-plot-c { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.ol-mark { flex: 0 0 auto; width: 22px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.ol-mark::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--pc) 45%, var(--line)); }
+.ol-mark:hover::before { border-color: var(--pc); } .ol-mark[aria-pressed=true]::before { background: var(--pc); border-color: var(--pc); }
+.ol-plot-c.noted .ol-mark { display: none; }   /* a note marks it by itself; clear the note to take it off */
+@media (pointer: coarse) { .ol-mark { width: 34px; height: 34px; } }
+/* Threads: short rows, strong colour */
+.ol-table.threads .ol-row { padding: 0 0 0 12px; gap: 0; align-items: stretch; }
+.ol-table.threads .ol-row > span { padding-top: 5px; padding-bottom: 5px; } .ol-table.threads .ol-th > span { padding-right: 8px; }
+.ol-table.threads .ol-row > :nth-child(3), .ol-table.threads .ol-row > :nth-child(4), .ol-table.threads .ol-row > :nth-child(5), .ol-table.threads .ol-row > :nth-child(6) { display: none; }
+.ol-table.threads .ol-title { padding-right: 10px; min-width: 0; } .ol-table.threads .ol-open { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ol-table.threads .ol-plot-c { padding: 3px 6px; border-radius: 0; border-left: 1px solid var(--line); align-items: center; }
+.ol-table.threads .ol-plot-c.on { background: color-mix(in srgb, var(--pc) 45%, var(--paper)); }
+.ol-table.threads .ol-plot { height: 24px; white-space: nowrap; line-height: 20px; } .ol-table.threads .ol-plot:focus { white-space: pre-wrap; }
 .ol-th { border-top: 0; background: var(--panel); font-size: 11.5px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); align-items: center; }
 .ol-row.folder { background: var(--bg); }
 .ol-row.folder .ol-open { font-weight: 700; }
@@ -628,8 +649,16 @@ body.detailed .doc-synopsis { display: block; }
 .ol-syn { width: 100%; resize: none; border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 3px 6px; font: 13.5px/1.45 var(--ui); color: var(--text); outline: none; overflow: hidden; }
 .ol-syn:hover { border-color: var(--line); }
 .ol-syn:focus { border-color: var(--accent); background: var(--bg); }
+.ol-povs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; }
+.ol-pv { flex: 0 0 100%; text-indent: -15px; border: 0; border-radius: 6px; background: transparent; color: var(--text); padding: 3px 6px 3px 21px; font: inherit; font-size: 13.5px; line-height: 1.35; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.ol-pv::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pv); margin-right: 7px; text-indent: 0; vertical-align: 1px; }
+.ol-pv:hover { background: var(--panel); }
 .ol-pov { width: 100%; border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 3px 6px; outline: none; }
 .ol-pov:hover, .ol-pov:focus { border-color: var(--line); background: var(--bg); }
+.ol-pv ~ .ol-pov { font-size: 12.5px; flex: 1 1 60px; width: 60px; min-width: 0; }
+.ol-pov:focus ~ .ol-sw { display: none; }
+.ol-sw { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+@media (pointer: coarse) { .ol-pv, .ol-pov { min-height: 32px; } }
 .ol-status { width: 100%; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; background: var(--bg); border-left: 8px solid var(--st); font-size: 12.5px; }
 .ol-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); padding-top: 4px; }
 .ol-tip { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
@@ -1794,7 +1823,7 @@ html.web .statusbar { padding-bottom: env(safe-area-inset-bottom); height: calc(
   .outline-view { margin: 12px 0 60px; padding: 0 12px; }
   .ol-row { grid-template-columns: 26px 1fr 1fr 60px; grid-template-areas: "no title title num" ". syn syn syn" ". pov status status"; gap: 4px 8px; }
   .ol-row.ol-th { display: none; }
-  .ol-row { --ol-cols: 26px 1fr 1fr 60px; } .ol-plot-c, .ol-plot-add { display: none; } .ol-table { min-width: 0 !important; }   /* plot threads: computers and iPad for now */
+  .ol-row { --ol-cols: 26px 1fr 1fr 60px; } .ol-plot-c, .ol-tools, .ol-plot-h { display: none; } .ol-table { min-width: 0 !important; }   /* plot threads: computers and iPad for now */
   .ol-row > span { min-width: 0; }
   .ol-syn { min-height: 2.6em; height: auto !important; overflow: auto; field-sizing: content; }
   .ol-head { flex-direction: column; align-items: stretch; gap: 8px; }

@@ -260,7 +260,7 @@
   const seen = new Map();
   // the parts of the book file a person would notice (the binder's names, notes and order, the Story Bible, timeline,
   // continuity notes, links, character sheets); the rest is bookkeeping like the page last open, kept per device
-  const matters = t => { try { const j = JSON.parse(t); const w = l => (l || []).map(n => [n.id, n.type, n.title || '', n.synopsis || '', n.status || '', n.label ? n.label.n : '', n.icon || '', n.noBook ? 1 : 0, n.csheet || null, n.type === 'folder' ? w(n.children) : 0]); return JSON.stringify([j.title, w(j.binder), j.bible || null, j.timeline || null, j.continuity || null, j.links || null]); } catch { return null; } };
+  const matters = t => { try { const j = JSON.parse(t); const w = l => (l || []).map(n => [n.id, n.type, n.title || '', n.synopsis || '', n.status || '', n.label ? n.label.n : '', n.icon || '', n.noBook ? 1 : 0, n.csheet || null, n.pov || '', n.plot || null, n.type === 'folder' ? w(n.children) : 0]); return JSON.stringify([j.title, w(j.binder), j.bible || null, j.timeline || null, j.continuity || null, j.links || null, j.plots || null]); } catch { return null; } };
   // the safety net (beta, 27 Oct): a chapter about to become much shorter keeps its longer version in Snapshots first,
   // named so it's never tidied away. Used when it's saved shorter here and when Dropbox brings in a shorter copy.
   const wordsIn = html => { const t = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&[a-z]+;/g, 'x').trim(); return t ? t.split(/\s+/).length : 0; };
@@ -275,7 +275,11 @@
       await FS.write(`${dir}/snapshots.json`, JSON.stringify(meta));
     } catch (e) { console.warn('keepLonger', e); }
   }
+  // saves of one file finish in the order they were asked for: one that took longer to look at the file (28 Dec, found on
+  // the PC first) never lands over a newer one that's already written. No waiting in line, so a stuck one holds nothing up
+  const asked = new Map(), landed = new Map();
   async function guardedWrite(slug, p, data) {
+    const turn = (asked.get(p) || 0) + 1; asked.set(p, turn);
     const doc = /\/docs\/([\w-]+)\.html$/.exec(p);
     if (doc) {
       try { const disk = await FS.text(p); if (disk != null && shrinks(disk, data)) await keepLonger(slug, doc[1], disk); const was = seen.get(p); if (was != null && was !== disk && shrinks(was, data)) await keepLonger(slug, doc[1], was); } catch {}
@@ -293,7 +297,10 @@
         }
       }
     } catch {}
-    await FS.write(p, data); seen.set(p, data);
+    const was = landed.get(p) || 0; if (was > turn) return;
+    landed.set(p, turn);
+    try { await FS.write(p, data); } catch (e) { if (landed.get(p) === turn) landed.set(p, was); throw e; }
+    seen.set(p, data);
   }
   const on = name => cb => { (LISTENERS[name] = LISTENERS[name] || []).push(cb); };
 

@@ -70,6 +70,17 @@ window.FolioNames = (function () {
     return scored.slice(0, max).map(s => s.e);
   }
 
+  // after @ (the quick link): names that start with what's typed, or have a word that does. With nothing typed yet, the
+  // ones used most lately, then the rest in the order of the sheets
+  function link(query, max = 8) {
+    const p = query.toLowerCase().trim(), out = [];
+    entries.forEach((e, i) => {
+      const t = e.text.toLowerCase(), hit = !p ? (e.primary ? 0 : 1) : t.startsWith(p) ? 3 : t.split(/[\s\-]+/).some((w, k, all) => all.slice(k).join(' ').replace(/^[“"'‘(]+/, '').startsWith(p)) ? 2 : 0;
+      if (hit) out.push({ e, i, score: hit + (recent.get(e.text) || 0) / 1e13 });
+    });
+    return out.sort((a, b) => b.score - a.score || a.i - b.i).slice(0, max).map(x => x.e);
+  }
+
   function used(text) { recent.set(text, Date.now()); }
 
   // words to teach the spellchecker, and to ignore in "repeated words" checks
@@ -99,5 +110,5 @@ window.FolioNames = (function () {
     return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
   }
 
-  return { rebuild, suggest, used, allWords, namesFor, matcher, get entries() { return entries; } };
+  return { rebuild, suggest, link, used, allWords, namesFor, matcher, get entries() { return entries; } };
 })();

@@ -293,6 +293,24 @@ window.UnwipSync = (function () {
     $('#page').prepend(bar);
     bar.querySelectorAll('[data-q]').forEach(b => b.onclick = () => resolve(id, b.dataset.q));
   }
+  // plot threads and points of view on the other device that aren't here (28 Dec): threads this book hasn't got, notes and
+  // names where this device has none (`fill`, they just come in), and ones that differ (`ask`, you choose). Nothing set
+  // here is ever taken away because the other device hasn't got it
+  const text = v => typeof v === 'string' ? v.trim() : '';
+  function threadDiffs(other) {
+    const P = S.project, here = Array.isArray(P.plots) ? P.plots : [], ids = new Set(here.map(x => x && x.id));
+    const plots = (Array.isArray(other.plots) ? other.plots : []).filter(x => x && x.id && typeof x.name === 'string' && !ids.has(x.id));
+    const name = new Map([...here, ...plots].map(x => [x.id, x.name])), theirs = new Map(), fill = [], ask = [];
+    U.walkTree(other.binder || [], n => { if (n) theirs.set(n.id, n); });
+    U.walkTree(P.binder, n => {
+      const t = theirs.get(n.id); if (!t || n.root) return;
+      const each = (mine, their, d) => { if (their && mine !== their) (mine ? ask : fill).push({ n, ...d, mine, other: their }); };
+      each(text(n.pov), text(t.pov), { key: 'pov' });
+      for (const [id, v] of Object.entries(t.plot && typeof t.plot === 'object' ? t.plot : {})) if (name.has(id)) each(text((n.plot || {})[id]), text(v), { key: 'plot', id, name: name.get(id) });
+    });
+    return { plots, fill, ask };
+  }
+  const putThread = d => { if (d.key === 'pov') d.n.pov = d.other; else { d.n.plot = d.n.plot || {}; d.n.plot[d.id] = d.other; } };
   // would "Compare and bring in" change anything here? The same checks it makes, without changing anything
   function bringsIn(other) {
     const P = S.project, mine = new Map(); U.walkTree(P.binder, n => mine.set(n.id, n));
@@ -311,6 +329,7 @@ window.UnwipSync = (function () {
       if ((!nc.sys && typeof tc.sys === 'string') || (!nc.img && tc.img)) found = true;
     });
     if (found) return true;
+    const td = threadDiffs(other); if (td.plots.length || td.fill.length || td.ask.length) return true;
     const ob = obj(other.bible) ? other.bible : {}, mb = obj(P.bible) ? P.bible : {};
     for (const k of ['facts', 'threads', 'glossary', 'links']) { const have = new Set(arr(mb[k]).map(x => x.id)); if (arr(ob[k]).some(x => x.id && !have.has(x.id))) return true; }
     return false;
@@ -361,12 +380,16 @@ window.UnwipSync = (function () {
             const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];   // sheets sync between versions: odd data is skipped, never trusted
             if (ms && ts && typeof ms === 'object' && typeof ts === 'object') for (const [sid, list] of Object.entries(ts)) for (const te of arr(list)) { const me = arr(ms[sid]).find(x => x.ch === te.ch); if (me && (me.name || '') !== (te.name || '')) diffs.push({ n, key: 'gear', sid, me, te, mine: me.name || '(nothing)', other: te.name || '(nothing)' }); } });
           let changed = 0;
+          const td = threadDiffs(other); diffs.push(...td.ask);
+          if (td.plots.length) { S.project.plots = [...(Array.isArray(S.project.plots) ? S.project.plots : []), ...JSON.parse(JSON.stringify(td.plots))]; changed += td.plots.length; }
+          td.fill.forEach(d => { putThread(d); changed++; });
           if (diffs.length) {
+            const said = (d, v) => d.key === 'plot' && v === '•' ? 'marked, no note' : v;
             const box = document.createElement('div');
             box.innerHTML = `<p>These are different in the other device’s binder. Tick the ones to take from there; the rest stay as they are here.</p>
-              <div class="sy-diffs">${diffs.map((d, i) => `<label class="check"><input type="checkbox" data-d="${i}"><span>${d.key === 'title' ? 'Name' : d.key === 'gear' ? `Gear on “${esc(d.n.title || '')}” (${esc(d.sid)}, ${esc((U.findNode(d.me.ch) || { node: {} }).node.title || 'a chapter')})` : `Synopsis of “${esc(d.n.title || '')}”`}: here “${esc(d.mine.slice(0, 120))}”, there <b>“${esc(d.other.slice(0, 120))}”</b></span></label>`).join('')}</div>`;
+              <div class="sy-diffs">${diffs.map((d, i) => `<label class="check"><input type="checkbox" data-d="${i}"><span>${d.key === 'title' ? 'Name' : d.key === 'pov' ? `Point of view in “${esc(d.n.title || '')}”` : d.key === 'plot' ? `“${esc(d.name)}” in “${esc(d.n.title || '')}”` : d.key === 'gear' ? `Gear on “${esc(d.n.title || '')}” (${esc(d.sid)}, ${esc((U.findNode(d.me.ch) || { node: {} }).node.title || 'a chapter')})` : `Synopsis of “${esc(d.n.title || '')}”`}: here “${esc(said(d, d.mine).slice(0, 120))}”, there <b>“${esc(said(d, d.other).slice(0, 120))}”</b></span></label>`).join('')}</div>`;
             const ok = await U.modal({ title: 'Different on the other device', body: box, wide: true, buttons: [{ label: 'Keep mine', value: false, kind: 'ghost' }, { label: 'Use the ticked ones', value: true, kind: 'primary' }] });
-            if (ok) box.querySelectorAll('[data-d]:checked').forEach(cb => { const d = diffs[+cb.dataset.d]; if (d.key === 'gear') Object.assign(d.me, JSON.parse(JSON.stringify(d.te))); else d.n[d.key] = d.key === 'title' ? d.other : (d.other === '(none)' ? '' : d.other); changed++; });
+            if (ok) box.querySelectorAll('[data-d]:checked').forEach(cb => { const d = diffs[+cb.dataset.d]; if (d.key === 'gear') Object.assign(d.me, JSON.parse(JSON.stringify(d.te))); else if (d.key === 'pov' || d.key === 'plot') putThread(d); else d.n[d.key] = d.key === 'title' ? d.other : (d.other === '(none)' ? '' : d.other); changed++; });
           }
           // Story Bible facts: facts pinned on the other device come in (each fact has its own id; none are lost)
           if (other.bible && Array.isArray(other.bible.facts) && other.bible.facts.length) {
@@ -402,7 +425,7 @@ window.UnwipSync = (function () {
           U.toast(parts.length ? `Done: ${parts.join(', and ')}.` : (diffs.length ? 'Kept everything as it is here. The other version is in the backups folder.' : 'Nothing was missing. Your binder already has everything.'));
         }
         await api.archiveConflict(S.slug, c.file);
-        U.scheduleMeta(); U.renderBinder();
+        U.scheduleMeta(); U.renderBinder(); U.refreshPlanView();
         row.classList.add('done'); row.querySelectorAll('button').forEach(b => b.disabled = true);
         row.querySelector('span').textContent = action === 'keep' ? 'Done' : 'Moved to backups';
       } catch (e) { U.toast('Couldn’t sort that one out: ' + esc(e.message || e), 'warn'); }

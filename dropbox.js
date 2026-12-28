@@ -419,7 +419,9 @@ window.UnwipDropbox = (function () {
   // the other things a person writes that live in the project file: the timeline, continuity notes, links, and the
   // character sheets kept on binder entries (gear by chapter)
   const sheetsOf = p => { const out = []; const walk = l => (l || []).forEach(n => { if (n.csheet) out.push([n.id, n.csheet]); if (n.children) walk(n.children); }); walk(p.binder); return out.length ? out : null; };
-  const extrasOf = json => { try { const p = JSON.parse(json); const t = p.timeline || {}; return JSON.stringify([t.events || null, t.calendar || null, (p.continuity && p.continuity.facts) || null, p.links || null, sheetsOf(p), p.bible || null]); } catch { return null; } };
+  // plot threads and points of view (the Outline), 28 Dec: null when a book has none, so nothing changes for it
+  const threadsOf = p => { const out = []; const walk = l => (l || []).forEach(n => { const plot = Object.entries(n.plot || {}).filter(e => String(e[1] || '').trim()).sort((x, y) => x[0] < y[0] ? -1 : 1), pov = String(n.pov || '').trim(); if (plot.length || pov) out.push([n.id, pov, plot]); if (n.children) walk(n.children); }); walk(p.binder); const names = Array.isArray(p.plots) && p.plots.length ? p.plots : null; return out.length || names ? [names, out] : null; };
+  const extrasOf = json => { try { const p = JSON.parse(json); const t = p.timeline || {}; return JSON.stringify([t.events || null, t.calendar || null, (p.continuity && p.continuity.facts) || null, p.links || null, sheetsOf(p), p.bible || null, ...(threadsOf(p) ? [threadsOf(p)] : [])]); } catch { return null; } };
   async function pull(k, R, touched, mine) {
     if (progress) progress.down++;
     const b = await download(R.lower);

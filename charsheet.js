@@ -418,7 +418,7 @@ window.UnwipCharSheet = (function () {
     const chars = characters();
     if (!chars.length) { U.toast('Add a character to your Characters folder first, then their sheet can hold gear.'); return; }
     const chs = chapters(), here = chs.findIndex(c => c.id === S.docId);
-    const pov = here >= 0 && (chs[here].pov || '').trim().toLowerCase();
+    const pov = here >= 0 && (window.UnwipPov.list(chs[here])[0] || '').toLowerCase();
     const pick = (pov && chars.find(c => (c.title || '').toLowerCase() === pov || (c.title || '').toLowerCase().split(' ')[0] === pov.split(' ')[0])) || chars[0];
     const body = document.createElement('div'); body.className = 'cs-add';
     body.innerHTML = `<div class="cs-edit-row" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">

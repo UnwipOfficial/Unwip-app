@@ -338,7 +338,7 @@ window.UnwipTimeline = (function () {
     if (!chs.length) { toast('Every chapter already has an event.'); return; }
     if (!(await confirmBox('Add events from chapters?', `Adds an event for each of ${chs.length} chapter${chs.length === 1 ? '' : 's'} (using its synopsis and point-of-view character), one day apart. You can drag them to the right days afterwards.`, 'Add events'))) return;
     let day = T.events.reduce((a, e) => Math.max(a, e.endDay ?? e.day ?? 0), 0);
-    const added = chs.map((c, i) => ({ id: uid(), title: c.synopsis ? (c.synopsis.length > 60 ? c.synopsis.slice(0, 57) + '…' : c.synopsis) : c.title, day: ++day, chars: c.pov ? [c.pov] : [], chapterId: c.id, chapterIds: [c.id], color: EV_COLOURS[(T.events.length + i) % EV_COLOURS.length] }));
+    const added = chs.map((c, i) => ({ id: uid(), title: c.synopsis ? (c.synopsis.length > 60 ? c.synopsis.slice(0, 57) + '…' : c.synopsis) : c.title, day: ++day, chars: [...new Set(window.UnwipPov.list(c))].filter(p => p !== window.UnwipPov.FIRST), chapterId: c.id, chapterIds: [c.id], color: EV_COLOURS[(T.events.length + i) % EV_COLOURS.length] }));
     T.events.push(...added);
     scheduleMeta(); renderTimeline();
     toastAction(`Added ${added.length} event${added.length === 1 ? '' : 's'}.`, 'Undo', () => { const gone = new Set(added.map(e => e.id)); const TT = tl(); TT.events = TT.events.filter(e => !gone.has(e.id)); scheduleMeta(); renderTimeline(); toast('Taken back out.'); }, 15000);

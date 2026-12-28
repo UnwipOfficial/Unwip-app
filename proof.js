@@ -331,32 +331,46 @@ window.UnwipProof = (function () {
   }, true);
 
   // ---- the "not recording" reminder (a setting per book): a big red pill while the screen isn't being recorded
+  // It works where Unwip can't record the screen itself too (Safari on some iPads, 28 Dec): there it can't see the
+  // device's own recorder, so the pill has "I'm recording", which hides it until the book is opened again.
   const remindOn = slug => !!(((S.settings || {}).proofRemind || {})[slug]);
   let remindEl = null, remindHidden = null;
   function renderRemind() {
     const ws = document.getElementById('workspace');
-    const show = canVideo() && S.slug && remindOn(S.slug) && remindHidden !== S.slug && ws && !ws.classList.contains('hidden') && (!V.rec || V.paused);
+    const show = S.slug && remindOn(S.slug) && remindHidden !== S.slug && ws && !ws.classList.contains('hidden') && (!V.rec || V.paused);
     document.body.classList.toggle('pf-alert', !!show && !V.paused);
     document.body.classList.toggle('pf-alert-paused', !!show && !!V.paused);
     if (!show) { if (remindEl) remindEl.classList.add('hidden'); return; }
     if (!remindEl) {
       remindEl = document.createElement('div'); remindEl.className = 'pf-remind';
       remindEl.addEventListener('click', e => {
-        const b = e.target.closest('button') || remindEl.querySelector('[data-act=resume], [data-act=start]'); if (!b) return;
+        const b = e.target.closest('button') || remindEl.querySelector('[data-act=resume], [data-act=start]');
+        if (!b) { open(); return; }   // no recorder of its own here: the Record window says how
         if (b.dataset.act === 'resume') pauseVideo(false);
+        else if (b.dataset.act === 'mine') { remindHidden = S.slug; renderRemind(); U.toast('The reminder comes back when you next open this book.', '', 5000); }
         else if (b.dataset.act === 'start') open();
         else if (b.dataset.act === 'hide') { remindHidden = S.slug; renderRemind(); U.toast('Hidden until you next open this book. Turn the reminder off in Proof of writing (the Record button in the bottom bar).', '', 7000); }
       });
       document.body.appendChild(remindEl);
     }
     const TAP = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
-    const html = V.paused
+    const html = !canVideo()
+      ? `<i class="pf-dot"></i><span class="pf-rt"><b>Not recording</b><small>You’re writing in “${esc(S.project ? S.project.title : '')}”. ${TAP} to see how to record here.</small></span><button class="btn small primary" data-act="mine" title="Hide until I reopen this book">I’m recording</button>`
+      : V.paused
       ? `<i class="pf-dot off"></i><span class="pf-rt"><b>Recording paused</b><small>You’re writing in “${esc(S.project ? S.project.title : '')}”. ${TAP} to resume.</small></span><button class="btn small primary" data-act="resume">Resume</button><button class="icon-btn" data-act="hide" title="Hide until I reopen this book">✕</button>`
       : `<i class="pf-dot"></i><span class="pf-rt"><b>Not recording</b><small>You’re writing in “${esc(S.project ? S.project.title : '')}”. ${TAP} to start recording.</small></span><button class="btn small primary" data-act="start">Start screen video</button><button class="icon-btn" data-act="hide" title="Hide until I reopen this book">✕</button>`;
     remindEl.classList.toggle('paused', !!V.paused);
     if (remindEl.dataset.h !== html) { remindEl.innerHTML = html; remindEl.dataset.h = html; }
     remindEl.classList.remove('hidden');
+    placeRemind();
   }
+  // above the bottom bar, whatever its height: an iPad's is taller, and the pill sat over the word count (28 Dec)
+  function placeRemind() {
+    if (!remindEl || remindEl.classList.contains('hidden')) return;
+    const bar = document.querySelector('.statusbar'), r = bar && innerWidth > 720 && !document.body.classList.contains('writer') ? bar.getBoundingClientRect() : null;
+    remindEl.style.bottom = r && r.height && r.top < innerHeight ? Math.round(innerHeight - r.top + 10) + 'px' : '';
+  }
+  window.addEventListener('resize', placeRemind);
   async function setRemind(on) {
     const map = { ...((S.settings || {}).proofRemind || {}) }; if (on) map[S.slug] = true; else delete map[S.slug];
     S.settings = await api.setSettings({ proofRemind: map });
@@ -436,9 +450,9 @@ window.UnwipProof = (function () {
           <p class="pf-small">${isIOS() ? `iPhone and iPad record the whole screen at its own size; ${q.size} sets how sharp it is kept.` : `A window smaller than ${q.size} is recorded at its own size.`}</p>
           ${info && info.free != null ? `<p class="pf-small">Free space: <b>${size(info.free)}</b>, about ${Math.max(0, Math.floor(info.free / hour))} hours at this quality. Videos are saved in <b>${esc(info.folder)}</b>.${api.platform === 'darwin' ? ' The first time, your Mac may ask you to allow screen recording for Unwip.' : ''}</p>` : ''}
           ${api.web ? `<p class="pf-small">${window.showSaveFilePicker ? 'You’ll choose where to save it first, and it’s written there as you go.' : 'This browser keeps the video in memory until you stop, then downloads it, so keep browser recordings short (under about 30 minutes).'}</p>` : ''}
-          <div class="pf-row"><button class="btn primary" id="pf-video">⏺ Start screen video</button></div>
-          ${S.slug && !P ? '' : '<span hidden>'}<label class="switch-line pf-remind-set"><input type="checkbox" id="pf-remind"${remindOn(S.slug) ? ' checked' : ''}> Remind me when this book isn’t being recorded <span class="pf-small">(a red “Not recording” sign stays on screen until you start or resume a screen video)</span></label>${S.slug && !P ? '' : '</span>'}`
-          : `<p>${/iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'iPhones and iPads don’t let web apps record the screen. Use the built-in recorder instead: open Control Centre and tap <b>Screen Recording</b> (add it in Settings › Control Centre if it isn’t there). Replay works here.' : 'This browser can’t record the screen. Replay above still works.'}</p>`}
+          <div class="pf-row"><button class="btn primary" id="pf-video">⏺ Start screen video</button></div>`
+          : `<p>${/iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'Unwip can’t record the screen on this device. Use the built-in recorder instead: open Control Centre and tap <b>Screen Recording</b> (add it in Settings › Control Centre if it isn’t there). Replay works here.' : 'This browser can’t record the screen. Replay above still works.'}</p>`}
+          ${S.slug && !P ? `<label class="switch-line pf-remind-set"><input type="checkbox" id="pf-remind"${remindOn(S.slug) ? ' checked' : ''}> Remind me when this book isn’t being recorded <span class="pf-small">(${canVideo() ? 'a red “Not recording” sign stays on screen until you start or resume a screen video' : 'a red “Not recording” sign stays on screen until you tap “I’m recording”'})</span></label>` : ''}
         </div>
         <p class="pf-small">Nothing is uploaded anywhere. ${P ? 'Replays of your practice stay with it (and travel with it when you sync)' : 'Replays stay with the book (and in Dropbox if the book is there)'}; videos stay where you save them.</p>`;
       $$('[data-book]', body).forEach(c => c.onchange = async () => { await setReplayFor(c.dataset.book, c.checked); U.toast(c.checked ? 'Replay is on: it records whenever that’s open.' : 'Replay is off there.'); });

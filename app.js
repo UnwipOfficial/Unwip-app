@@ -2209,7 +2209,7 @@
     if (typewriterActive()) typewriterScroll(); else keepRoom();
     if (S.revise) scheduleRevise();
     emit('input', e);
-    if (e.inputType === 'insertText') checkAutocomplete(); else hideAutocomplete();
+    if (checkLink(e)) return; if (e.inputType === 'insertText') checkAutocomplete(); else hideAutocomplete();
     if (/^(insert|delete)/.test(e.inputType || '')) noteLastPlace();
   });
 
@@ -4322,17 +4322,35 @@
     ac = { items, index: 0, node, start: off - prefix.length, end: off, prefix };
     renderAutocomplete();
   }
+  // Quick link (owner, 26 Dec): @ after a space and a few letters lists characters, places and items; the one picked goes
+  // in as plain text and the @ goes. Works whatever the name suggestions are set to. Esc leaves the @ as typed.
+  let linkNo = null;   // the @ that Esc was pressed on
+  function checkLink(e) {
+    if (e.isComposing || S.programmatic || S.docLoading || !/^(insert(Text|ReplacementText|FromComposition)|deleteContent(Backward|Forward))$/.test(e.inputType || '')) return false;
+    const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return false;
+    const node = sel.anchorNode, off = sel.anchorOffset; if (!node || node.nodeType !== 3 || !editor.contains(node)) return false;
+    const m = node.nodeValue.slice(0, off).match(/@((?:[\p{L}\p{N}][\p{L}\p{M}\p{N}'’.\-]*[ \u00a0]?){0,4})$/u); if (!m) return false;
+    const at = off - m[0].length;
+    let was = node.nodeValue.slice(0, at);
+    if (!was) { try { const r = document.createRange(); r.setStart(currentBlock(node) || editor, 0); r.setEnd(node, at); was = r.toString(); } catch {} }
+    if (was && !/[\s“”‘’"'(\[—–\-…]$/u.test(was)) return false;   // someone@example.com
+    if (linkNo && linkNo.node === node && linkNo.at === at) { hideAutocomplete(); return true; }
+    const q = m[1].replace(/\u00a0/g, ' '), items = Names.link(q); if (!items.length) return false;
+    ac = { items, index: 0, node, start: at, end: off, prefix: q.trim(), link: true, bare: !q.trim(), was }; renderAutocomplete(); return true;
+  }
   function renderAutocomplete() {
     acPop.innerHTML = ac.items.map((e, i) => `<div class="ac-item ${i === ac.index ? 'on' : ''}" data-i="${i}">
         <span class="ac-text">${esc(e.text)}</span>${e.primary ? `<span class="ac-of">${esc(e.primary)}</span>` : ''}<span class="ac-kind">${e.kind}</span></div>`).join('') +
-      '<div class="ac-hint">Tab or Enter to insert · Esc to dismiss</div>';
+      `<div class="ac-hint">${ac.link ? 'Enter puts the name in · Esc keeps the @' : 'Tab or Enter to insert · Esc to dismiss'}</div>`;
     acPop.classList.remove('hidden');
     const r = document.createRange();
     try { r.setStart(ac.node, ac.start); r.setEnd(ac.node, ac.end); } catch { hideAutocomplete(); return; }
     const rect = r.getBoundingClientRect();
-    const h = acPop.offsetHeight, w = acPop.offsetWidth;
+    acPop.style.left = acPop.style.top = '';
+    if (innerWidth <= 720) { const on = $('.ac-item.on', acPop); if (on) acPop.scrollLeft = Math.max(0, on.offsetLeft - 12); return; }   // a phone: a row above the keyboard (style.css)
+    const h = acPop.offsetHeight, w = acPop.offsetWidth, vv = window.visualViewport, low = Math.min(innerHeight - 30, vv ? vv.offsetTop + vv.height - 8 : 1e6);   // clear of an iPad's keyboard
     acPop.style.left = Math.min(rect.left, innerWidth - w - 8) + 'px';
-    acPop.style.top = (rect.bottom + 6 + h > innerHeight - 30 ? rect.top - h - 6 : rect.bottom + 6) + 'px';
+    acPop.style.top = (rect.bottom + 6 + h > low ? rect.top - h - 6 : rect.bottom + 6) + 'px';
   }
   function acceptAutocomplete(i) {
     if (!ac) return;
@@ -4340,22 +4358,35 @@
     const r = document.createRange();
     try { r.setStart(ac.node, ac.start); r.setEnd(ac.node, Math.min(ac.end, ac.node.nodeValue.length)); } catch { hideAutocomplete(); return; }
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-    const prefix = ac.prefix;
+    const prefix = ac.prefix, link = ac.link, the = !link || /\b(the|a|an)\s+$/i.test(ac.was || '');
     hideAutocomplete();
     // typing "Gat" for "the Gatewarden" mid-sentence inserts just "Gatewarden" (you've already typed "the")
     let text = e.text;
     const art = text.match(/^(the|a|an)\s+(.+)$/i);
-    if (art && !art[0].toLowerCase().startsWith(prefix.toLowerCase()) && art[2].toLowerCase().startsWith(prefix.toLowerCase())) text = art[2];
+    if (art && the && !art[0].toLowerCase().startsWith(prefix.toLowerCase()) && art[2].toLowerCase().startsWith(prefix.toLowerCase())) text = art[2];
     document.execCommand('insertText', false, text);
     Names.used(e.text);
   }
   editor.addEventListener('keydown', e => {
     if (!ac) return;
+    if (ac.bare && /^(Arrow(Down|Up))$/.test(e.key)) ac.bare = false;
+    if (ac.bare && (e.key === 'Enter' || e.key === 'Tab')) { hideAutocomplete(); return; }   // only an @ so far: Enter is a new line
     if (e.key === 'ArrowDown') { e.preventDefault(); ac.index = (ac.index + 1) % ac.items.length; renderAutocomplete(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); ac.index = (ac.index - 1 + ac.items.length) % ac.items.length; renderAutocomplete(); }
     else if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); acceptAutocomplete(); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); hideAutocomplete(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (ac.link) linkNo = { node: ac.node, at: ac.start }; hideAutocomplete(); }
   }, true);
+  // a finger: the row slides sideways, so a tap only counts if it didn't move, and the cursor never leaves the page
+  { let x = 0, y = 0, slid = false;
+    acPop.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; slid = false; }, { passive: true });
+    acPop.addEventListener('touchmove', e => { if (Math.abs(e.touches[0].clientX - x) > 8 || Math.abs(e.touches[0].clientY - y) > 8) slid = true; }, { passive: true });
+    acPop.addEventListener('touchend', e => { e.preventDefault(); const it = e.target.closest('.ac-item'); if (it && !slid) acceptAutocomplete(+it.dataset.i); }, { passive: false }); }
+  // the phone's @ button (mobile.js)
+  function startLink() {
+    if (!Names.entries.length) { toast('Add characters, places or items first, then @ puts their names in for you.'); return; }
+    const s = getSelection(), n = s.anchorNode, prev = n && n.nodeType === 3 ? n.nodeValue[s.anchorOffset - 1] : '';
+    linkNo = null; document.execCommand('insertText', false, prev && !/[\s“‘"'(\[—–\-]/.test(prev) ? ' @' : '@');
+  }
   acPop.addEventListener('mousedown', e => { e.preventDefault(); const it = e.target.closest('.ac-item'); if (it) acceptAutocomplete(+it.dataset.i); });
   editor.addEventListener('blur', () => setTimeout(hideAutocomplete, 100));
   editor.addEventListener('mousedown', hideAutocomplete);
@@ -5278,43 +5309,52 @@
     const plots = S.project.plots || [];
     const docs = rows.filter(r => r.n.type === 'doc');
     const quiet = p => { let last = -1; docs.forEach((r, i) => { if (((r.n.plot || {})[p.id] || '').trim()) last = i; }); return last < 0 ? null : docs.length - 1 - last; };
-    const cols = `34px minmax(160px, 1.1fr) minmax(220px, 2.4fr) 120px 120px 70px${plots.map(() => ' minmax(170px, 1fr)').join('')}`;
+    // a chapter can be marked for a thread with no note (beta tester, 28 Dec): kept as a dot in the note's place, so an
+    // older version shows a dot there and counts it too
+    const MARK = '•';
+    // the heading: how long it's been quiet, or how many chapters running it's been in, so one that's in every chapter
+    // shows as well as one that's been dropped
+    const lastSeen = p => { const q = quiet(p); if (q == null) return ['not started', false]; if (q) return [`quiet for ${q} chapter${q === 1 ? '' : 's'}`, q >= 5];
+      let run = 0; for (let i = docs.length - 1; i >= 0 && ((docs[i].n.plot || {})[p.id] || '').trim(); i--) run++;
+      return [run > 1 ? `in the last ${run} chapters` : 'in the last chapter', false]; };
+    // Threads: only the chapters and their threads, in short rows and strong colour, to see the whole book at once
+    let threads = false; try { threads = plots.length > 0 && innerWidth > 720 && localStorage.getItem('unwip-outline-threads') === '1'; } catch {}
+    const povCol = window.UnwipPov.colours();
+    const cols = `34px minmax(160px, 1.1fr) minmax(220px, 2.4fr) 150px 120px 70px${plots.map(() => ' minmax(170px, 1fr)').join('')}`;
+    const tcols = `34px minmax(170px, 1.2fr)${plots.map(() => ' minmax(130px, 1fr)').join('')}`;
     ov.innerHTML = `
       <div class="ol-head">
         <div><h2>Outline</h2><span>${docsN} documents · ${fmt(total)} words${goal ? ` of ${fmt(goal)}` : ''}</span></div>
         <div class="ol-status-wrap"><div class="ol-status-bar" title="Progress by status">${statusList().slice().reverse().map(x => counts[x.id] ? `<i style="--st:${x.color};flex:${counts[x.id]}" title="${esc(x.name)}: ${counts[x.id]}"></i>` : '').join('')}${docsN - Object.values(counts).reduce((a, b) => a + b, 0) ? `<i style="--st:var(--line);flex:${docsN - Object.values(counts).reduce((a, b) => a + b, 0)}"></i>` : ''}</div><button class="btn small ghost" id="ol-edit-status">Edit status labels…</button></div>
       </div>
-      <div class="ol-scroll"><div class="ol-table ${plots.length ? 'has-plots' : ''}" style="--ol-cols:${cols};${plots.length ? `min-width:${760 + plots.length * 180}px` : ''}">
-        <div class="ol-row ol-th"><span>#</span><span>Title</span><span>Synopsis</span><span>POV</span><span>Status</span><span class="num">Words</span>${plots.map(p => { const q = quiet(p); return `<span class="ol-plot-h" style="--pc:${esc(p.c)}"><button type="button" class="ol-plot-name" data-plot="${esc(p.id)}" title="Rename, recolour or remove this plot thread">${esc(p.name)}</button><small class="${q != null && q >= 5 ? 'warn' : ''}">${q == null ? 'not started' : q === 0 ? 'in the last chapter' : `quiet for ${q} chapter${q === 1 ? '' : 's'}`}</small></span>`; }).join('')}</div>
+      <div class="ol-tools">${plots.length ? `<div class="seg ol-view" role="group" aria-label="What the Outline shows"><button type="button" data-v="0" class="${threads ? '' : 'on'}" aria-pressed="${!threads}">Everything</button><button type="button" data-v="1" class="${threads ? 'on' : ''}" aria-pressed="${threads}">Threads</button></div>` : ''}<button type="button" class="btn small" id="ol-add-plot">+ Plot thread</button>${plots.length ? '' : '<span>A coloured column for something you want woven through the book (a mystery, a romance, a danger). Mark the chapters it’s in, with a note if you like, and the heading shows how long it’s been quiet.</span>'}
+      </div>
+      <div class="ol-scroll"><div class="ol-table ${plots.length ? 'has-plots' : ''} ${threads ? 'threads' : ''}" style="--ol-cols:${threads ? tcols : cols};${plots.length ? `min-width:${threads ? 240 + plots.length * 140 : 760 + plots.length * 180}px` : ''}">
+        <div class="ol-row ol-th"><span>#</span><span>Title</span><span>Synopsis</span><span>POV</span><span>Status</span><span class="num">Words</span>${plots.map(p => { const [say, warn] = lastSeen(p); return `<span class="ol-plot-h" style="--pc:${esc(p.c)}"><button type="button" class="ol-plot-name" data-plot="${esc(p.id)}" title="Rename, recolour or remove this plot thread">${esc(p.name)}</button><small class="${warn ? 'warn' : ''}">${say}</small></span>`; }).join('')}</div>
         ${rows.map(({ n, depth, no }) => `
           <div class="ol-row ${n.type}" data-id="${n.id}">
             <span class="ol-no">${no}</span>
             <span class="ol-title" style="padding-left:${depth * 18}px">${n.icon ? iconHTML(n, '') : n.type === 'folder' ? I.folder : ''}<button class="ol-open" title="Open">${esc(n.title || 'Untitled')}</button>${n.label ? `<span class="lbl-chip" style="--lc:${esc(n.label.c)}" title="Label">${esc(n.label.n)}</span>` : ''}</span>
             <span><textarea class="ol-syn" rows="1" placeholder="${n.type === 'folder' ? 'What this part covers…' : 'What happens…'}">${esc(n.synopsis || '')}</textarea></span>
-            <span><input class="ol-pov" value="${esc(n.pov || '')}" placeholder="POV" title="POV (point of view): the character this chapter is told through" list="ol-pov-list"></span>
+            ${window.UnwipPov.cell(n, povCol)}
             <span>${n.type === 'doc' ? `<select class="ol-status" style="--st:${statusColor(n.status)}">${statusOptions().map(([v, l]) => `<option value="${v}" ${v === (n.status || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}</span>
             <span class="num">${fmt(folderWords(n))}</span>
-            ${plots.map(p => `<span class="ol-plot-c ${((n.plot || {})[p.id] || '').trim() ? 'on' : ''}" style="--pc:${esc(p.c)}">${n.type === 'doc' ? `<textarea class="ol-plot" rows="1" data-plot="${esc(p.id)}" placeholder="…" aria-label="${esc(p.name)} in ${esc(n.title || 'Untitled')}">${esc((n.plot || {})[p.id] || '')}</textarea>` : ''}</span>`).join('')}
+            ${plots.map(p => { const v = ((n.plot || {})[p.id] || '').trim(), t = v === MARK ? '' : v; return `<span class="ol-plot-c ${v ? 'on' : ''} ${t ? 'noted' : ''}" style="--pc:${esc(p.c)}">${n.type === 'doc' ? `<button type="button" class="ol-mark" data-plot="${esc(p.id)}" aria-pressed="${!!v}" aria-label="${esc(p.name)} is in ${esc(n.title || 'Untitled')}" title="Mark this chapter, with or without a note"></button><textarea class="ol-plot" rows="1" data-plot="${esc(p.id)}" placeholder="${threads ? '' : '…'}" title="${esc(t)}" aria-label="${esc(p.name)} in ${esc(n.title || 'Untitled')}: note">${esc(t)}</textarea>` : ''}</span>`; }).join('')}
           </div>`).join('')}
       </div></div>
-      <p class="ol-plot-add"><button type="button" class="btn small" id="ol-add-plot">+ Plot thread</button><span>A column for something you want woven through the book (a mystery, a romance, a danger). Note what it does in each chapter; the heading shows how long it's been quiet.</span></p>
-      <datalist id="ol-pov-list">${[...new Set(window.FolioNames.entries.filter(e => e.kind === 'Character' && !e.primary).map(e => e.text))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <datalist id="ol-pov-list">${window.UnwipPov.datalist()}</datalist>
       <p class="ol-tip">Drag documents in the binder to reorder. Click a title to open it. Synopses also show under the title while you write at the Detail level.</p>`;
     $$('.ol-syn', ov).forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; requestAnimationFrame(fit); t.oninput = () => { findNode(t.closest('.ol-row').dataset.id).node.synopsis = t.value; fit(); scheduleMeta(); }; });
-    $$('.ol-pov', ov).forEach(t => {
-      t.oninput = () => { findNode(t.closest('.ol-row').dataset.id).node.pov = t.value; scheduleMeta(); };
-      // the list under the box only offers names that match what's in it, so with a name already picked it offered that
-      // one name and you had to delete it first (beta tester, 18 Dec). Clicking the box now empties it for the moment,
-      // with the old name shown faintly: every name is offered, and leaving without picking puts the old one back.
-      const open = () => { if (t.dataset.was != null || !t.value) return; t.dataset.was = t.value; t.placeholder = t.value; t.value = ''; };
-      const shut = () => { if (t.dataset.was == null) return; if (!t.value && !t.dataset.cleared) { t.value = t.dataset.was; } t.placeholder = 'POV'; delete t.dataset.was; delete t.dataset.cleared; findNode(t.closest('.ol-row').dataset.id).node.pov = t.value; scheduleMeta(); };
-      t.addEventListener('mousedown', open); t.addEventListener('focus', open); t.addEventListener('blur', shut);
-      // Backspace or Delete in the emptied box means "no POV"
-      t.addEventListener('keydown', e => { if ((e.key === 'Backspace' || e.key === 'Delete') && !t.value && t.dataset.was != null) t.dataset.cleared = '1'; else if (e.key === 'Escape' && t.dataset.was != null) { t.value = ''; delete t.dataset.cleared; t.blur(); } });
-    });
-    $$('.ol-plot', ov).forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; requestAnimationFrame(fit);
-      t.oninput = () => { const n = findNode(t.closest('.ol-row').dataset.id).node; n.plot = n.plot || {}; if (t.value.trim()) n.plot[t.dataset.plot] = t.value; else delete n.plot[t.dataset.plot]; t.parentNode.classList.toggle('on', !!t.value.trim()); fit(); scheduleMeta(); };
-      t.onchange = () => { const sc = $('.ol-scroll', ov), x = sc ? sc.scrollLeft : 0; renderOutline(); const s2 = $('.ol-scroll', ov); if (s2) s2.scrollLeft = x; }; });
+    window.UnwipPov.wire(ov);   // points of view: pov.js
+    // only the headings are drawn again after a change, so a click or Tab on its way to the next cell still lands
+    const heads = () => $$('.ol-plot-h', ov).forEach((h, i) => { const [say, warn] = lastSeen(plots[i]), sm = $('small', h); sm.textContent = say; sm.className = warn ? 'warn' : ''; });
+    const setPlot = (el, v) => { const n = findNode(el.closest('.ol-row').dataset.id).node, id = el.dataset.plot, c = el.parentNode; n.plot = n.plot || {}; if (v.trim()) n.plot[id] = v; else delete n.plot[id];
+      c.classList.toggle('on', !!v.trim()); c.classList.toggle('noted', !!v.trim() && v !== MARK); $('.ol-mark', c).setAttribute('aria-pressed', !!v.trim()); scheduleMeta(); };
+    $$('.ol-plot', ov).forEach(t => { const fit = () => { if (threads && document.activeElement !== t) { t.style.height = ''; return; } t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; requestAnimationFrame(fit);
+      t.oninput = () => { setPlot(t, t.value); t.title = t.value; fit(); };
+      t.onchange = heads; t.onfocus = fit; t.onblur = () => { if (threads) { t.scrollTop = 0; fit(); } }; });
+    $$('.ol-mark', ov).forEach(b => b.onclick = () => { setPlot(b, b.getAttribute('aria-pressed') === 'true' ? '' : MARK); heads(); });
+    $$('.ol-view button', ov).forEach(b => b.onclick = () => { try { localStorage.setItem('unwip-outline-threads', b.dataset.v); } catch {} renderOutline(); });
     const PLOT_COLOURS = ['#d39b2a', '#c0392b', '#7a5cc7', '#3f9a5a', '#4a7fd0', '#13a1a1', '#c2577a', '#6b6b6b'];
     $('#ol-add-plot', ov).onclick = async () => { const name = await promptText('New plot thread', 'What is it? (for example “Humans in danger”)', ''); if (!name) return; S.project.plots = [...(S.project.plots || []), { id: uid(), name: name.trim().slice(0, 60), c: PLOT_COLOURS[(S.project.plots || []).length % PLOT_COLOURS.length] }]; scheduleMeta(); renderOutline(); const sc = $('.ol-scroll', ov); if (sc) sc.scrollLeft = sc.scrollWidth; };
     $$('.ol-plot-name', ov).forEach(b => b.onclick = e => { const p = (S.project.plots || []).find(x => x.id === b.dataset.plot); if (!p) return; const r = b.getBoundingClientRect();
@@ -5618,7 +5658,7 @@
     get saveFailing() { return !!troubleRetry; }, pasteContent,
     sheetHead, headName, S, api, I, $, $$, esc, fmt, makeRoom, countWords, today, editor, editorWrap, on, emit,
     modal, copyText, toast, toastAction, confirmBox, promptText, showMenu, quoteToast, placeField, pickIcon,
-    goToMatch, searchRegex, findNode, walkTree, rootOf, isInside, currentBlock, scheduleSave, scheduleMeta, saveMetaNow, flushSave,
+    startLink, goToMatch, searchRegex, findNode, walkTree, rootOf, isInside, currentBlock, scheduleSave, scheduleMeta, saveMetaNow, flushSave,
     renderBinder, refreshPlanView, updateStatus, updateCountsSoon, openDoc, addNode, setWriter, setRevise,
     beginSprint, typewriterScroll, applyTheme, insertCleanHTML, resyncWords, openSplit, takeSnapshot, uid,
     reloadProjectMeta, showLibrary, openProject, leaveProject: () => leaveProject(), importScrivener: () => importScrivener(), DEFAULT_STYLE, setView: v => setView(v), importWordProject: () => importWordProject(), newProjectTemplate: () => newProjectTemplate(), ROOTS,
