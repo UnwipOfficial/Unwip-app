@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.67",
-  "commit": "e54cb44396972fdb0a56f33a6b93a4d68726f114",
-  "name": "Unwip Dev 0.48.67",
-  "body": "# 0.48.67\n\n- When another device's changes to a chapter arrive just as you open a different one, each chapter keeps its own words.\n- Magic systems: a kind of magic gets a symbol that fits its name, like flames for Fire. You can still pick your own.\n- Choosing a symbol: your insignias and coats of arms are big tiles with their names, and library symbols are bigger too. Rest the mouse on one, or hold your finger on it, to see it large.\n- Maps: Join up trees and Join up mountains are brushes. Only what you paint while one is on gets joined, and a separate button joins or separates the ones already there. Maps you've already joined look the same.\n- Character sheets: Start from stays on the sheet you picked, the page doesn't jump when you switch, and you can undo it.\n- Open World lists them as Character sheets.\n- When one of your devices has never synced, the reminder says it isn't on your sync service yet.\n- About has an Apple trademark line.\n- Behind-the-scenes infrastructure work.\n\nsha256: ea304314b2af1d8ed61425eb84e6f527a2131ce7913d270808f7131b055ff7ae",
+  "tag_name": "v0.48.68",
+  "commit": "9042b53216947653b6ffbbfcf17303051fa6ed52",
+  "name": "Unwip Dev 0.48.68",
+  "body": "# 0.48.68\n\n- Type @ and a few letters to put in a name from your characters, places and items. It goes in as ordinary words. On a phone, the names show in a row above the keyboard, and there's an @ button in the formatting row.\n- Outline: a chapter can have several points of view, in the order they take over. It counts the switches, and each character has the same colour down the page.\n- Outline: + Plot thread is at the top now. Threads shows just your chapters and their plot threads in full colour, so you can see the whole book at once.\n- Plot threads: mark a chapter with a tap, with or without a note. A thread's heading also says how many chapters running it's been in.\n- When two devices change a book before syncing, plot threads and points of view from both are kept, and Compare brings them in.\n- When two saves of a chapter happen at the same moment, the newest is always the one kept.\n- Insights and the Outline show the same name for a chapter's point of view.\n- The \"Not recording\" reminder and its red border show on iPads again. Where Unwip can't record the screen itself, tap I'm recording once your own recorder is running.\n- Behind-the-scenes infrastructure work.\n\nsha256: 2f03fa7ff3a90a3fa3683074b3851e3bdc4ec7494cacd2d03f86f95d147c9f83",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.67.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.67.zip"
+      "name": "unwip-dev-app-0.48.68.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.68.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.67.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.67.zip.sha256"
+      "name": "unwip-dev-app-0.48.68.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.68.zip.sha256"
     }
   ]
 }
