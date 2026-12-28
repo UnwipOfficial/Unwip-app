@@ -21,13 +21,14 @@
       <text x="130" y="100" font-family="Georgia, serif" font-style="italic" font-size="17" fill="#7a7368">A character of the world</text>
       ${L.map((l, i) => `<text x="44" y="${158 + i * 26}" font-family="Georgia, serif" font-size="${l.head ? 17 : 16}" ${l.head ? 'font-weight="bold" ' : ''}fill="${l.head ? '#34528a' : '#3a3530'}">${x(l.text)}</text>`).join('')}</svg>`;
   }
+  const sheetOpts = () => { const l = U.sheetChoices('characters'), on = it && it.data && l.some(c => c.id === it.data.sheet) ? it.data.sheet : ''; return `${on ? '' : '<option value="" selected>Start from…</option>'}${l.map(c => `<option value="${esc(c.id)}" ${c.id === on ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}`; };
   B.editors.person = {
     blank,
     open(item, main, ctx) {
       it = item; it.data = Object.assign(blank(), it.data || {});
       main.innerHTML = `<div class="bp-page"><p class="hint bp-lead">A character of your world, not in a book yet. When you want them in one, use <b>Add to book…</b> at the top: there they get a character sheet and a place in the Story Bible.</p>
         <p class="bp-gearrow"><button type="button" class="btn small" id="bp-gear" title="The sheet with the figure: gear slot by slot, stats, inventory and skills, chapter by chapter. It opens in the book this character is in">Gear and stats…</button></p>
-        ${U.sheetChoices ? `<div class="bp-sheetbar"><label>Sheet <select id="bp-start"><option value="">Start from…</option>${U.sheetChoices('characters').map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select></label><button type="button" class="btn small ghost" id="bp-savesheet">Save as my sheet…</button></div>` : ''}
+        ${U.sheetChoices ? `<div class="bp-sheetbar"><label>Sheet <select id="bp-start">${sheetOpts()}</select></label><button type="button" class="btn small ghost" id="bp-savesheet">Save as my sheet…</button></div>` : ''}
         <div class="bp-sheet" contenteditable="true" spellcheck="true">${it.data.html || '<p><br></p>'}</div></div>`;
       box = $('.bp-sheet', main);
       { const gb = $('#bp-gear', main); if (gb) gb.onclick = () => window.UnwipBuild.gearFor(it); }
@@ -35,14 +36,17 @@
       // Start from a ready-made sheet or one of yours, and save this page's layout as one of yours (owner, 18 Dec)
       const st = $('#bp-start', main);
       if (st) st.onchange = async () => {
-        const c = U.sheetChoices('characters').find(x => x.id === st.value); st.value = ''; if (!c) return;
+        const c = U.sheetChoices('characters').find(x => x.id === st.value), was = it.data.sheet || ''; if (!c) { st.innerHTML = sheetOpts(); return; }   // it stays on what was picked (owner, 27 Dec)
         const filled = [...box.querySelectorAll('p')].some(p => { const b = p.querySelector('b'); const rest = (b ? p.textContent.slice(b.textContent.length) : p.textContent).trim(); return rest && rest !== (it.title || '').trim(); });
-        if (filled && !await U.confirmBox(`Start from ${esc(c.title.replace(/^★ /, ''))}?`, 'This page has writing on it. It will be replaced by the new sheet (Undo with Ctrl+Z straight after, while the page is open).', 'Replace it')) return;
+        if (filled && !await U.confirmBox(`Start from ${esc(c.title.replace(/^★ /, ''))}?`, 'This page has writing on it. It will be replaced by the new sheet. You can undo it straight after.', 'Replace it')) { st.innerHTML = sheetOpts(); return; }
         const nameF = c.fields.find(f => /\bname\b/i.test(f));
         const html = c.fields.map(f => `<p><b>${esc(f)}:</b> ${f === nameF ? esc(it.title || '') : ''}</p>`).join('') + c.sections.map(x => U.sheetHead(x) + '<p><br></p>').join('');
-        box.focus(); const r = document.createRange(); r.selectNodeContents(box); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-        if (!document.execCommand('insertHTML', false, html)) box.innerHTML = html;
-        it.data.html = box.innerHTML; ctx.changed();
+        // put in without the cursor going into the page: that scrolled to the bottom and back, and brought up the iPad's
+        // keyboard bar, every time (the stutter: owner, 27 Dec)
+        const before = box.innerHTML, mine = it;
+        const put = (h, sheet) => { if (it !== mine) return; box.innerHTML = h; it.data.html = box.innerHTML; if (sheet) it.data.sheet = sheet; else delete it.data.sheet; st.innerHTML = sheetOpts(); ctx.changed(); };
+        put(html, c.id);
+        if (filled) U.toastAction('The page starts from the new sheet.', 'Undo', () => put(before, was));
       };
       const sv = $('#bp-savesheet', main);
       if (sv) sv.onclick = async () => {
@@ -55,7 +59,8 @@
         const name = ok ? body.querySelector('#bp-sheetname').value.trim() || 'My character sheet' : ''; if (!name) return;
         await U.saveMySheet('characters', name, fields, sections);
         U.toast(`Saved “${esc(name)}”. It’s under Sheet when you make a character, and Start from in any book.`, '', 5000);
-        if (st) st.innerHTML = `<option value="">Start from…</option>${U.sheetChoices('characters').map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}`;
+        { const c = U.sheetChoices('characters').filter(x => x.title.replace(/^★ /, '') === name).pop(); if (c && it) { it.data.sheet = c.id; ctx.changed(); } }
+        if (st) st.innerHTML = sheetOpts();
       };
     },
     thumb: item => B.svgURL(cardSVG(item)),

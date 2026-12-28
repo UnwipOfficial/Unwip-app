@@ -16,7 +16,7 @@ window.UnwipBuild = (function () {
     stats: { sym: 'histogram', icon: '📊', name: 'Stat system', plural: 'Stat systems', blurb: 'LitRPG stats and how they grow each level, an XP curve, and a status screen at any level.' },
     tree: { sym: 'oak', icon: '🌳', name: 'Skill tree', plural: 'Skill trees', blurb: 'Skills in branches and what each one needs. Connect it to character sheets and the chapters fill it in.' },
     insignia: { sym: 'cybereye', icon: '⬢', name: 'Insignia', plural: 'Insignia', blurb: 'Emblems for corporations, gangs and units: a hard frame, a line symbol, flat colours and a name.' },
-    person: { sym: 'figure', icon: '👤', name: 'Character', plural: 'Characters of the world', blurb: 'Someone who belongs to your world before any book. Add them to a book whenever you like.' }
+    person: { sym: 'figure', icon: '👤', name: 'Character', plural: 'Character sheets', blurb: 'Someone who belongs to your world before any book. Add them to a book whenever you like.' }
   };
   const ORDER = ['map', 'magic', 'runes', 'sigil', 'arms', 'insignia', 'stats', 'tree', 'person'];
   // Icons (owner, 19 Dec): the same symbols as in sigils and coats of arms, used for Unwip's own cards and tabs so the
@@ -237,7 +237,7 @@ window.UnwipBuild = (function () {
   const symbolsIn = it => { const d = (it && it.data) || {};
     if (it.kind === 'arms') return [d.charge, ...(d.extras || []).map(e => e.k)];
     if (it.kind === 'sigil') return (d.syms || []).map(y => y.k);
-    if (it.kind === 'magic') return (d.elements || []).map(e => e.sym).filter(Boolean);
+    if (it.kind === 'magic') return (d.elements || []).map(e => (editors.magic && editors.magic.symOf ? editors.magic.symOf(e) : e.sym)).filter(Boolean);
     if (it.kind === 'tree') return (d.skills || []).map(e => e && e.sym).filter(Boolean);
     if (it.kind === 'insignia') return [d.symbol, ...(d.more || []).map(m => m.k)].filter(k => !((editors.insignia || {}).SYMBOLS || []).includes(k));   // its own line symbols need no credit
     return []; };

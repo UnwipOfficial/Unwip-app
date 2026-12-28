@@ -10,8 +10,10 @@ window.UnwipDevices = (function () {
   if (!api || !P || !P.note) return null;
   const { S } = U;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const LABEL = { dropbox: 'Dropbox', server: 'your own server', syncthing: 'Syncthing', none: 'this device only' };
-  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const LABEL = { dropbox: 'Dropbox', server: 'your own server', syncthing: 'Syncthing', icloud: 'iCloud', none: 'this device only' };
+  const cap = s => s && s !== LABEL.icloud ? s[0].toUpperCase() + s.slice(1) : s;   // (iCloud keeps its small i)
+  // iCloud is only in the iPhone and iPad app (icloudsync.js); everywhere else there's nothing to move to
+  const canUse = service => service !== 'icloud' || !!window.UnwipICloud;
   const DAY = 86400000, RECENT = 30 * DAY;
   const PREFIX = 'device:';
   const MEMO = 'unwip-devnote', WARNED = 'unwip-devwarned';
@@ -67,10 +69,10 @@ window.UnwipDevices = (function () {
     const seen = get(WARNED, {}), fresh = list.filter(d => Date.now() - (seen[d.id + ':' + d.service] || 0) > DAY);
     if (!fresh.length || document.getElementById('sv-ban')) return;
     const d = fresh[0];
-    const head = d.service === 'none' ? `Your ${esc(name(d))} stopped syncing` : `Your ${esc(name(d))} moved to ${esc(LABEL[d.service])}`;
+    const head = d.service === 'none' && !d.movedAt ? `Your ${esc(name(d))} isn’t on ${esc(LABEL[mine])} yet` : d.service === 'none' ? `Your ${esc(name(d))} stopped syncing` : `Your ${esc(name(d))} moved to ${esc(LABEL[d.service])}`;
     const ban = document.createElement('div'); ban.id = 'sv-ban'; ban.className = 'sv-ban'; ban.setAttribute('role', 'status');
-    ban.innerHTML = `<b>⚠ ${head}</b><span>${d.movedAt ? `On ${esc(new Date(d.movedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}. ` : ''}Changes you make on this ${esc(here())} go to ${esc(LABEL[mine])} only, so your ${esc(name(d))} won’t see them. Writing still saves as usual.</span>
-      <div class="sv-ban-b">${d.service !== 'none' ? `<button class="btn primary small" type="button" data-b="move">Move this ${esc(here())} too</button>` : ''}<button class="btn ghost small" type="button" data-b="later">${d.service !== 'none' ? 'Later' : 'OK'}</button></div>`;
+    ban.innerHTML = `<b>⚠ ${head}</b><span>${d.movedAt ? `On ${esc(new Date(d.movedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}. ` : ''}Changes you make on this ${esc(here())} go to ${esc(LABEL[mine])} only, so your ${esc(name(d))} won’t see them.${canUse(d.service) ? '' : ' iCloud only works in Unwip’s iPhone and iPad app.'} Writing still saves as usual.</span>
+      <div class="sv-ban-b">${d.service !== 'none' && canUse(d.service) ? `<button class="btn primary small" type="button" data-b="move">Move this ${esc(here())} too</button>` : ''}<button class="btn ghost small" type="button" data-b="later">${d.service !== 'none' && canUse(d.service) ? 'Later' : 'OK'}</button></div>`;
     const done = () => { for (const x of fresh) seen[x.id + ':' + x.service] = Date.now(); put(WARNED, seen); ban.remove(); };
     ban.querySelector('[data-b="later"]').onclick = done;
     const mv = ban.querySelector('[data-b="move"]'); if (mv) mv.onclick = () => { done(); openWhere(); };

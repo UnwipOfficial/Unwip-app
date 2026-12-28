@@ -870,7 +870,7 @@ window.UnwipBible = (function () {
     if (name && !picks.length && loose) {
       // no book: a character of the world, kept in Open World with the maps and coats of arms
       await window.UnwipBuild.newPerson(name, sheetHTML(U.newProjectTemplate(), 'characters', name, chosen));
-      U.toast(`<b>${esc(name)}</b> is in Open World › Characters of the world. Add them to a book whenever you like (Add to book… at the top).`, '', 7000);
+      U.toast(`<b>${esc(name)}</b> is in Open World › Character sheets. Add them to a book whenever you like (Add to book… at the top).`, '', 7000);
       return;
     }
     if (!name || !picks.length) return;

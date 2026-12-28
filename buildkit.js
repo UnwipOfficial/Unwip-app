@@ -27,6 +27,31 @@ window.UnwipKit = (function () {
     const mine = only || !window.UnwipPieces ? [] : window.UnwipPieces.cats(window.UnwipBuild && window.UnwipBuild.current);
     return S.SECTIONS.filter(([s]) => !only || only.includes(s)).map(([id, name]) => ({ id, name, items: S.inSection(id).map(k => ({ key: k, title: S.get(k).label, icon: S.icon(k), words: `${S.get(k).label} ${S.get(k).b1 || ''} ${name}` })) })).filter(c => c.items.length).concat(mine.map(c => Object.assign(c, { left: mine.left || 0 })));
   }
+  // A close look at one symbol (owner, 27 Dec: the pieces you've made were tiny in the chooser): rest the mouse on it, or
+  // hold a finger or pen on it. Lifting off a held one only closes the picture; a tap still picks.
+  function bigLook(grid) {
+    let box = null, t = null, from = null, held = 0;
+    const hide = () => { clearTimeout(t); t = null; from = null; if (box) box.remove(); box = null; };
+    const show = b => {
+      if (!b.isConnected || !b.querySelector('svg, img')) return;
+      if (box) box.remove(); box = document.createElement('div'); box.className = 'kit-look'; box.setAttribute('aria-hidden', 'true');
+      box.appendChild(b.querySelector('svg, img').cloneNode(true));
+      const n = document.createElement('div'); n.textContent = b.getAttribute('aria-label') || ''; box.appendChild(n); document.body.appendChild(box);
+      const r = b.getBoundingClientRect(), z = parseFloat(document.body.style.zoom) || 1, w = box.offsetWidth * z, h = box.offsetHeight * z, up = r.top - h - 10;
+      const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = up >= 8 ? up : Math.min(innerHeight - h - 8, r.bottom + 10);
+      box.style.left = x / z + 'px'; box.style.top = Math.max(8, y) / z + 'px';
+    };
+    const at = e => e.target.closest && e.target.closest('.kit-s');
+    grid.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = at(e); if (b === from) return; hide(); if (b) { from = b; t = setTimeout(() => show(b), 350); } });
+    grid.addEventListener('pointerleave', hide);
+    grid.addEventListener('pointerdown', e => { hide(); held = 0; if (e.pointerType === 'mouse') return; const b = at(e); if (!b) return; from = [e.clientX, e.clientY]; t = setTimeout(() => { held = 1; show(b); }, 380); });
+    grid.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && !box && Array.isArray(from) && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) hide(); });
+    for (const n of ['pointerup', 'pointercancel']) grid.addEventListener(n, e => { if (e.pointerType !== 'mouse') hide(); });
+    grid.addEventListener('scroll', hide, { passive: true });
+    grid.addEventListener('contextmenu', e => { if (at(e) && (held || Array.isArray(from))) e.preventDefault(); });
+    grid.addEventListener('click', e => { hide(); if (held) { held = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    new MutationObserver(() => { if (!grid.isConnected) hide(); }).observe(document.body, { childList: true });
+  }
   // host: an element to fill. opts: { id (remembers the category), cats, current, onPick(key, item), none (label for a
   // "no symbol" button), grid ('small' in a side panel) }
   function symbols(host, opts) {
@@ -39,7 +64,7 @@ window.UnwipKit = (function () {
     let cat = saved[opts.id] && (saved[opts.id] === 'recent' || saved[opts.id] === 'all' || cats.some(c => c.id === saved[opts.id])) ? saved[opts.id] : (recent().length ? 'recent' : home);
     let current = opts.current, q = '';
     host.classList.add('kit-sym');
-    host.innerHTML = `<div class="kit-sym-top">${opts.none ? `<button type="button" class="chip kit-none ${current === 'none' ? 'on' : ''}" data-kit-none>${esc(opts.none)}</button>` : ''}
+    host.innerHTML = `<div class="kit-sym-top">${opts.none ? `<button type="button" class="chip kit-none ${current === 'none' ? 'on' : ''}" data-kit-none>${opts.noneIcon ? `<span class="kit-noneic">${opts.noneIcon}</span>` : ''}${esc(opts.none)}</button>` : ''}
       <select class="kit-cat" aria-label="Kind of symbol"><option value="recent">Recent</option>${cats.filter(c => !c.mine).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}${cats.some(c => c.mine) ? `<optgroup label="Made by you">${cats.filter(c => c.mine).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>` : ''}<option value="all">All</option></select></div>
       <input class="kit-find" type="search" placeholder="Find a symbol: lion, crow, skull, IV…" aria-label="Find a symbol" hidden>
       <div class="kit-grid ${opts.grid === 'big' ? 'big' : ''}"></div>
@@ -57,8 +82,8 @@ window.UnwipKit = (function () {
       find.hidden = cat !== 'all';
       let list = cat === 'recent' ? recent().map(k => byKey.get(k)) : cat === 'all' ? [...byKey.values()] : ((cats.find(c => c.id === cat) || {}).items || []);
       if (cat === 'all' && q) { const exact = list.filter(it => words(it).includes(q)); list = exact.length ? exact : list.filter(it => words(it).some(w => w.startsWith(q))); }
-      grid.classList.toggle('all', cat === 'all');
-      grid.innerHTML = list.length ? list.map(it => `<button type="button" class="kit-s ${it.key === current ? 'on' : ''}" data-kit-sym="${esc(it.key)}" title="${esc(it.title)}" aria-label="${esc(it.title)}">${iconOf(it)}</button>`).join('')
+      grid.classList.toggle('all', cat === 'all'); grid.classList.toggle('mine', inMine());
+      grid.innerHTML = list.length ? list.map(it => `<button type="button" class="kit-s ${it.key === current ? 'on' : ''}" data-kit-sym="${esc(it.key)}" ${coarse() ? '' : `title="${esc(it.title)}"`} aria-label="${esc(it.title)}">${iconOf(it)}${it.mine && opts.grid === 'big' ? `<span class="kit-nm">${esc(it.title)}</span>` : ''}</button>`).join('')
         : `<p class="kit-empty">${cat === 'recent' ? 'Symbols you pick show up here.' : 'Nothing matches.'}</p>`;
       const mc = cats.find(c => c.id === cat && c.mine);
       fbar.innerHTML = ''; fbar.hidden = !(mc && PCF);
@@ -67,6 +92,7 @@ window.UnwipKit = (function () {
     }
     sel.onchange = () => { cat = sel.value; const s = load(CATS, {}) || {}; s[opts.id] = cat; keep(CATS, s); fill(); };
     find.oninput = () => { q = find.value.trim().toLowerCase(); fill(); };
+    bigLook(grid);
     host.onclick = e => {
       if (e.target.closest('[data-kit-none]')) { current = 'none'; if (opts.onPick) opts.onPick('none', null); return; }
       const b = e.target.closest('[data-kit-sym]'); if (!b) return;

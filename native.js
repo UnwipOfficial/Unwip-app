@@ -124,6 +124,18 @@
     try { Promise.resolve(K.addListener('changed', () => relock())).catch(() => {}); } catch {}
   }
 
+  // ---- iCloud (ios/…/UnwipCloud.swift), for icloudsync.js, which is switched off. LOCKED with it: tools/icloud-freeze.py.
+  const L = P.UnwipCloud;
+  const icloud = !L ? null : {
+    status: () => L.status(), list: () => L.list(), move: (rel, to) => L.move({ rel, to }), settle: (rel, hashes) => L.settle({ rel, hashes }),
+    fetch: rels => rels.length ? L.fetch({ rels }).catch(() => {}) : Promise.resolve(),
+    read: async rel => { const r = await L.read({ rel }); return r && r.data != null ? { bytes: unb64(r.data), hash: r.hash } : null; },
+    // expect: the version it should be replacing, '' for "nothing there yet", null for "whatever is there"
+    write: (rel, bytes, expect) => L.write(expect == null ? { rel, data: b64(bytes) } : { rel, data: b64(bytes), expect }),
+    aside: async rel => ((await L.aside({ rel })).versions || []).map(v => ({ bytes: unb64(v.data), hash: v.hash, by: v.by, at: v.at })),
+    onChange: cb => { try { Promise.resolve(L.addListener('changed', cb)).catch(() => {}); } catch {} },
+  };
+
   // ---- a copy of each book in the Files app: On My iPhone (or iPad) › Unwip (owner, 26 Dec). Extra copies only: books
   // are still kept and synced exactly as before, and nothing here is ever read back by Unwip on its own.
   // One full backup file per book per day, brought up to date at most hourly while you write; the last 10 are kept. The
@@ -152,7 +164,7 @@
     for (const f of mine.slice(0, -10)) await P.Filesystem.deleteFile({ path: f, directory: DOCS });
   }
 
-  window.UnwipNative = { platform: 'ios', keepCopy, authSession, fetch: nativeFetch, save,
+  window.UnwipNative = { platform: 'ios', icloud, keepCopy, authSession, fetch: nativeFetch, save,
     get buy() { return items.unlock ? buy : null; }, get restore() { return items.unlock ? restore : null; }, price: () => items.unlock || '',
     store: {
       source: async () => { await status(); return have.owned ? { ok: true, kind: 2, label: 'Purchased', via: 'apple' } : null; },

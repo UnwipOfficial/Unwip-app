@@ -217,6 +217,7 @@ window.UnwipSync = (function () {
         // this computer's version goes to Snapshots first (never saved over the other one)
         if (mineChanged) await api.snapSave(S.slug, id, editor.innerHTML, 'My version before an update from another device', false).catch(() => {});
         const html = S.dirty ? incoming : await api.loadDoc(S.slug, id);
+        if (S.docId !== id || S.docLoading) return;   // another chapter was opened while this one was read: these words aren't its (28 Dec)
         const top = U.editorWrap.scrollTop;
         S.programmatic = true; editor.innerHTML = html || '<p><br></p>'; S.programmatic = false;
         S.dirty = false; S.touchedDoc = null; U.resyncWords(); U.updateStatus(); U.editorWrap.scrollTop = top;

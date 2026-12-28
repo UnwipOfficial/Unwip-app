@@ -3870,7 +3870,19 @@ html.flavor-dev .sbb { border-top: 3px solid #e8590c; }
 .kit-find { width: 100%; margin-bottom: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
 .kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; max-height: 196px; overflow: auto; padding: 2px; }
 .kit-grid.all { max-height: 300px; }
-.kit-grid.big { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); max-height: 56vh; }
+.kit-grid.big { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 60vh; }
+.kit-grid.big .kit-s { padding: 11px; }
+/* what you've made yourself has detail in it (owner, 27 Dec): big tiles with their names */
+.kit-grid.mine { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: 320px; }
+.kit-grid.big.mine { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 60vh; }
+.kit-grid.big.mine .kit-s, .kit-grid.big.all .kit-s:has(.kit-nm) { padding: 8px; }
+.kit-grid.big .kit-s:has(.kit-nm) { flex-direction: column; gap: 4px; aspect-ratio: auto; }
+.kit-grid.big .kit-s:has(.kit-nm) svg { height: auto; aspect-ratio: 1; }
+.kit-nm { font-size: 12px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.kit-s { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+.kit-noneic svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 6px; }
+.kit-look { position: fixed; z-index: 400; width: min(280px, 70vw); padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--text); box-shadow: 0 14px 44px rgba(0, 0, 0, .38); pointer-events: none; text-align: center; font-size: 13.5px; }
+.kit-look svg, .kit-look img { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 8px; }
 .kit-s { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; padding: 5px; display: flex; align-items: center; justify-content: center; min-width: 0; }
 .kit-s svg { width: 100%; height: 100%; }
 .kit-s:hover { border-color: var(--accent); }
@@ -3940,7 +3952,7 @@ body.kit-pipetting #bd-main .kit-host, body.kit-pipetting #bd-main .kit-host *, 
 @media (pointer: coarse) {
   .kit-c { width: 34px; height: 34px; }
   .kit-c.small { width: 28px; height: 28px; }
-  .kit-grid { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+  .kit-grid:not(.big):not(.mine) { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
   .kit-sv { height: 150px; }
 }
 /* ==== end of Build kit ==== */
@@ -4386,7 +4398,11 @@ html.dictating .m-phead { box-shadow: inset 0 -3px 0 #c2185b; }
 .binder-foot .btn.small { padding-left: 9px; padding-right: 9px; white-space: nowrap; }
 
 /* ---- your own server (serversync.js) and your devices (syncdevices.js) */
-html.sync-server #dbx-pill, html.sync-server #dbx-mini { display: none !important; }
+html.sync-server #dbx-pill, html.sync-server #dbx-mini, html.sync-icloud #dbx-pill, html.sync-icloud #dbx-mini { display: none !important; }
+.modal-back[hidden] { display: none !important; }
+.ic-mark { display: block; width: 24px; height: auto; margin: 0 auto; }
+.ic-mark.big { width: 30px; }
+.sv-row + .sv-row { margin-top: 8px; }
 .sv-form { display: flex; flex-direction: column; gap: 10px; min-width: min(420px, 80vw); }
 .sv-f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .sv-f input { font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }

@@ -1213,6 +1213,9 @@
       b.querySelector('[data-use]').onclick = () => { $('#cs-fields', body).value = t.fields.join(', '); $('#cs-sections', body).value = t.sections.join(', '); $$('[data-preset], [data-mine]', body).forEach(x => x.classList.toggle('on', x === b)); const n2 = $('#cs-sheetname', body); if (n2) n2.value = t.title; redraw(); };
       b.querySelector('[data-del]').onclick = async e => { e.stopPropagation(); S.settings = await api.setSettings({ myTemplates: (S.settings.myTemplates || []).filter(y => y.id !== t.id) }); b.remove(); toast(`Deleted your “${esc(t.title)}” sheet. Books already using it keep it.`); };
     });
+    // the one this sheet matches is lit from the start (owner, 27 Dec), and goes out once you change something
+    const litPreset = () => { const r = read(), same = (a, b) => a.join('|').toLowerCase() === b.join('|').toLowerCase(); $$('[data-preset], [data-mine]', body).forEach(x => { const m = x.dataset.mine && ownSheets.find(t => t.id === x.dataset.mine), p = m ? [m.fields, m.sections] : (opts.presets || {})[x.dataset.preset]; x.classList.toggle('on', !!p && same(p[0], r.fields) && same(p[1], r.sections)); }); };
+    if (opts.presets) { litPreset(); body.addEventListener('input', litPreset); }
     const sn = $('#cs-sheetname', body); if (sn) sn.addEventListener('input', () => { $('#cs-savesheet', body).checked = !!sn.value.trim(); });
     $('#cs-icon', body).onclick = async () => { const r = await pickIcon(icon, read().title || 'this section'); if (!r) return; icon = r.icon; $('#cs-icon', body).innerHTML = iconMarkup(icon) || '🗂️'; redraw(); };
     const ok = await modal({ title: opts.sheetOnly ? `The sheet for “${existing.title}”` : existing && existing.id ? `Edit “${existing.title}”` : existing ? `Set up “${existing.title}”` : 'New template section', body, wide: true,

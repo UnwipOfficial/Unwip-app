@@ -63,6 +63,14 @@ window.UnwipMaps = (function () {
   let mask = null, mctx = null, landCache = null, landDirty = true, saveT = null, view = null, cv = null, ctx = null, drawing = null;
 
   // ================================================================== DATA
+  // Joining up is how a tree or peak was painted (owner, 27 Dec: it's a brush, and one for each): a stamp with j runs
+  // together with its neighbours that have j too; the rest stay on their own. st.join is what the two brushes are set to.
+  // A map from before had one tick for everything (st.joined): what it holds keeps the look it had.
+  const joins = k => k === 'tree' || k === 'mountain';
+  function joinsOf(s) {
+    if (!s.join) { const on = !!s.joined; s.join = { tree: on, mountain: on }; if (on) for (const t of s.stamps || []) if (joins(t.k)) t.j = 1; }
+    return s.join;
+  }
   function blank(style = 'parchment', kind = 'world') { const b = { v: 1, kind, style, land: null, stamps: [], paths: [], labels: [], pins: [], grid: false, compass: true, frame: 'double', boxes: [], seed: 1 }; const m = modFor(kind); return m ? Object.assign(b, m.blank()) : b; }
   // town and city maps (town.js) and dungeon floors (dungeon.js) draw and edit their own way; T is the one in use
   let TW = null, DG = null, T = null;
@@ -86,7 +94,7 @@ window.UnwipMaps = (function () {
   }
   async function useSection(i) {
     if (st && mask) st.land = maskData();
-    docData.active = i; st = docData.sections[i]; st.boxes = st.boxes || []; st.fog = st.fog || [];
+    docData.active = i; st = docData.sections[i]; st.boxes = st.boxes || []; st.fog = st.fog || []; joinsOf(st);
     fillKind(st); syncT(); fogDirty = true;
     mctx.clearRect(0, 0, MW, MH);
     if (st.land) { const im = new Image(); im.src = st.land; await im.decode().catch(() => {}); mctx.drawImage(im, 0, 0); }
@@ -96,7 +104,8 @@ window.UnwipMaps = (function () {
   function snapshot() { return JSON.stringify({ ...st, land: mask.toDataURL('image/png') }); }
   let itemsDirty = true;
   function push() { undo.push(snapshot()); if (undo.length > 40) undo.shift(); redo = []; }
-  async function restore(json) { const d = JSON.parse(json); Object.keys(st).forEach(k => delete st[k]); Object.assign(st, d); itemsDirty = true; fogDirty = true; const im = new Image(); im.src = d.land; await im.decode().catch(() => {}); mctx.clearRect(0, 0, MW, MH); mctx.drawImage(im, 0, 0); landDirty = true; itemsDirty = true; sel = null; baseKey = ''; redraw(); schedule(); }
+  async function restore(json) { const d = JSON.parse(json), brushes = Object.assign({}, joinsOf(st)); Object.keys(st).forEach(k => delete st[k]); Object.assign(st, d); joinsOf(st); st.join = brushes;   // undoing leaves the join brushes as they're set
+    joinSync(); itemsDirty = true; fogDirty = true; const im = new Image(); im.src = d.land; await im.decode().catch(() => {}); mctx.clearRect(0, 0, MW, MH); mctx.drawImage(im, 0, 0); landDirty = true; itemsDirty = true; sel = null; baseKey = ''; redraw(); schedule(); }
   // edited: something changed since the map was opened or last saved. Closing a map you only looked at doesn't save it
   // again: every save counts as a change for Dropbox, so the book showed "Not synced" straight after a sync
   let edited = false, openedActive = 0;
@@ -223,7 +232,7 @@ window.UnwipMaps = (function () {
     // scatter: mountains on the highest ground, forests on middle ground, towns near coasts
     // Replace starts the section again (frames and fog too); Add keeps everything and selects what's new
     if (!add) { st.stamps = []; st.paths = []; st.labels = []; st.pins = []; st.boxes = []; st.fog = []; st.smudge = []; fogDirty = true; }
-    const had = { stamps: new Set(st.stamps), paths: st.paths.length, labels: st.labels.length };
+    joinsOf(st); const had = { stamps: new Set(st.stamps), paths: st.paths.length, labels: st.labels.length };
     const isLand = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && (add ? fresh[y * MW + x] === 1 : img.data[(y * MW + x) * 4 + 3] > 0);
     // a few extra dice (owner, 19 Dec): some maps get thick woods, some get mountain chains, some both, some neither
     const thick = r() < 0.45, chains = r() < 0.6 ? 1 + Math.floor(r() * 3) : 0, woodsAt = thick ? 0.4 : 0.5;
@@ -244,8 +253,9 @@ window.UnwipMaps = (function () {
         ang += (r() - 0.5) * 0.7; x += Math.cos(ang) * step; y += Math.sin(ang) * step * 0.55;
       }
     }
-    if (!add && (thick || chains)) st.joined = true;   // a new random map with woods or chains starts joined up
-    else if (!add) st.joined = false;
+    const run = !!(thick || chains);   // a random map with thick woods or chains comes joined up (only what it rolled)
+    if (run) for (const t of st.stamps) if (joins(t.k) && !had.stamps.has(t)) t.j = 1;
+    if (!add) st.join = { tree: run, mountain: run };
     // rivers: start high, walk downhill to the sea
     for (let k = 0; k < 4; k++) {
       let best = null; for (let t = 0; t < 400; t++) { const x = Math.floor(r() * MW), y = Math.floor(r() * MH); if (isLand(x, y) && (!best || elev[y * MW + x] > best[2])) best = [x, y, elev[y * MW + x]]; }
@@ -376,7 +386,7 @@ window.UnwipMaps = (function () {
       g.lineWidth = 3.2 / k; g.strokeStyle = P.land; g.stroke(path); g.fillStyle = P.ink; g.fill(path);
     }
     else if (s.k === 'tree') { g.fillStyle = P.forest; treeTop(g); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, 1); g.lineTo(0, 6); g.stroke(); }
-    else if (s.k === 'mountain' && st.joined) {   // a peak in a range: no line along the foot, so neighbours run together
+    else if (s.k === 'mountain' && s.j) {   // a peak in a range: no line along the foot, so neighbours run together
       g.fillStyle = P.mountain; g.beginPath(); g.moveTo(-18, 8); g.lineTo(-2, -20); g.lineTo(18, 8); g.closePath(); g.fill();
       g.save(); g.globalAlpha = 0.35; g.fillStyle = P.ink; g.beginPath(); g.moveTo(-2, -20); g.lineTo(18, 8); g.lineTo(3, 8); g.lineTo(3, -6); g.closePath(); g.fill(); g.restore();
       g.lineCap = 'round'; g.beginPath(); g.moveTo(-18, 8); g.lineTo(-2, -20); g.lineTo(18, 8); g.moveTo(-2, -20); g.lineTo(3, -6); g.lineTo(0, 8); g.stroke();
@@ -599,10 +609,10 @@ window.UnwipMaps = (function () {
     st.paths.forEach((p, i) => { if (!skips(skip, 'path', i)) drawPath(g, p, P); });
     if (isTown()) T.renderUnder(g, P, skip);
     const order = st.stamps.map((s, i) => [s, i]).sort((a, b) => ((a[0].z || 0) - (b[0].z || 0)) || a[0].y - b[0].y).filter(([, i]) => !skips(skip, 'stamp', i));
-    const woods = st.joined ? order.filter(([s]) => s.k === 'tree' && !s.z) : [];
+    const woods = order.filter(([s]) => s.k === 'tree' && s.j && !s.z);
     if (woods.length) forestMass(g, P, woods.map(([s]) => s));
-    if (st.joined) { const peaks = order.filter(([s]) => s.k === 'mountain' && !s.z).map(([s]) => s); if (peaks.length > 1) rangeRidges(g, P, peaks); }
-    order.forEach(([s]) => { if (!woods.length || s.k !== 'tree' || s.z) stamp(g, s, P); });
+    { const peaks = order.filter(([s]) => s.k === 'mountain' && s.j && !s.z).map(([s]) => s); if (peaks.length > 1) rangeRidges(g, P, peaks); }
+    order.forEach(([s]) => { if (s.k !== 'tree' || !s.j || s.z) stamp(g, s, P); });
     if (st.smudge && st.smudge.length) drawSmudge(g, P);
     (st.boxes || []).forEach((b, i) => { if (!skips(skip, 'box', i)) drawRectFrame(g, P, b.x, b.y, b.w, b.h, b.f); });
     st.labels.forEach((l, i) => { if (!skips(skip, 'label', i)) drawLabel(g, l, P); });
@@ -971,8 +981,8 @@ window.UnwipMaps = (function () {
     s.dataset.tip = box ? 'Line style of the selected frame' : tool === 'frame' ? 'Line style for the frames you draw' : 'The border around the edge of the map';
   }
   function scatter(p) {
-    const k = drawing.scatter, n = k === 'tree' ? 3 : 1, spread = brush * 1.8;
-    for (let i = 0; i < n; i++) { const x = p.x + (Math.random() - 0.5) * spread, y = p.y + (Math.random() - 0.5) * spread; if (st.stamps.some(s => s.k === k && Math.hypot(s.x - x, s.y - y) < (k === 'mountain' ? (st.joined ? 19 : 26) : (st.joined ? 10 : 14)))) continue; st.stamps.push({ k, x, y, s: 0.8 + Math.random() * 0.5 }); }
+    const k = drawing.scatter, n = k === 'tree' ? 3 : 1, spread = brush * 1.8, j = !!st.join[k];
+    for (let i = 0; i < n; i++) { const x = p.x + (Math.random() - 0.5) * spread, y = p.y + (Math.random() - 0.5) * spread; if (st.stamps.some(s => s.k === k && Math.hypot(s.x - x, s.y - y) < (k === 'mountain' ? (j ? 19 : 26) : (j ? 10 : 14)))) continue; st.stamps.push(Object.assign({ k, x, y, s: 0.8 + Math.random() * 0.5 }, j ? { j: 1 } : {})); }
   }
   function pointerMove(e) {
     const p = world(e); hover = p;
@@ -1000,7 +1010,7 @@ window.UnwipMaps = (function () {
     if (drawing.size) { const o = turnable(sel); if (o) { const k = Math.hypot(p.x - o.x, p.y - o.y) / drawing.d0; if (sel.type === 'label') o.size = Math.round(Math.max(8, Math.min(140, drawing.l0 * k))); else o.s = Math.max(0.3, Math.min(5, +(drawing.s0 * k).toFixed(3))); } itemsDirty = true; redraw(); return; }
     if (drawing.resize) { const b = drawing.resize; b.w = Math.max(30, p.x - b.x); b.h = Math.max(30, p.y - b.y); itemsDirty = true; redraw(); return; }
     if (drawing.brush) { paint(p.x, p.y, drawing.on, drawing.last); drawing.last = p; redraw(); return; }
-    if (drawing.scatter) { if (Math.hypot(p.x - drawing.last.x, p.y - drawing.last.y) > (drawing.scatter === 'mountain' ? (st.joined ? 16 : 22) : 10)) { drawing.last = p; scatter(p); changed(); } return; }
+    if (drawing.scatter) { if (Math.hypot(p.x - drawing.last.x, p.y - drawing.last.y) > (drawing.scatter === 'mountain' ? (st.join.mountain ? 16 : 22) : 10)) { drawing.last = p; scatter(p); changed(); } return; }
     if (drawing.path) { const l = drawing.path.pts[drawing.path.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > 10) { drawing.path.pts.push([p.x, p.y]); redraw(); } }
   }
   function pointerUp() {
@@ -1016,6 +1026,7 @@ window.UnwipMaps = (function () {
       if (!d.on && Math.abs(landCount() - d.before) < 3) U.toast('That’s already water. Paint 🌊 over land to make a lake, a bay or a river.', '', 5000);
       else if (d.on && Math.abs(landCount() - d.before) < 3) U.toast('That’s already land. Paint 🟫 over the sea to add land.', '', 5000);
     }
+    if (d.scatter) joinSync();
     if (d.path) { if (d.path.pts.length >= 2) st.paths.push(d.path); else undo.pop(); }
     if (d.fog) { (st.fog = st.fog || []).push(d.fog); fogDirty = true; }
     if (d.smudge) { if (d.smudge.on || smudgeOn()) (st.smudge = st.smudge || []).push(d.smudge); else undo.pop(); }
@@ -1132,7 +1143,7 @@ window.UnwipMaps = (function () {
     const keep = { st, mask, mctx, landCache, landDirty, itemsDirty }, out = [];
     try {
       for (const r of ready) {
-        st = r.s; mask = r.mk; mctx = r.mg; landCache = null; landDirty = true; syncT(); fogDirty = true;
+        st = r.s; joinsOf(st); mask = r.mk; mctx = r.mg; landCache = null; landDirty = true; syncT(); fogDirty = true;
         out.push({ name: r.name, canvas: picture(1) });
       }
     } finally { ({ st, mask, mctx, landCache, landDirty, itemsDirty } = keep); syncT(); fogDirty = true; baseKey = ''; }
@@ -1176,11 +1187,16 @@ window.UnwipMaps = (function () {
     const clr = $('#mp-clear', view); if (clr) clr.dataset.tip = isDungeon() ? 'Start this floor again from solid rock' : isTown() ? 'Start this town again from empty ground' : 'Start this map section again from empty sea';
   }
   let markK = 'waypoint', fogOn = true;
-  // forests and mountains: each tree and peak on its own (as before), or joined up into woods and ranges
-  function joinOpts(o) {
+  // forests and mountains: a brush setting for each. On, what you paint next runs together into a wood or a range; off,
+  // it's placed one by one. What's already on the map stays as it is, unless you ask for it with the second button.
+  const joinSync = () => { const o = view && (tool === 'forest' || tool === 'mountain') && !isTown() && $('#mp-opts', view); if (o) joinOpts(o); };
+  function joinOpts(o, t = tool) {
+    const k = t === 'mountain' ? 'mountain' : 'tree', on = !!joinsOf(st)[k], many = k === 'tree' ? 'trees' : 'mountains', mine = st.stamps.filter(s => s.k === k), off = mine.filter(s => !!s.j !== on).length;
     o.classList.remove('hidden');
-    o.innerHTML = `<button type="button" class="chip ${st.joined ? 'on' : ''}" data-jn="1" aria-pressed="${st.joined ? 'true' : 'false'}" title="Trees that touch become one wood and mountains that stand close are linked into a range, across the whole map. Untick it to draw each one on its own">${st.joined ? '✓ ' : ''}Join up woods and ranges</button>`;
-    o.querySelector('[data-jn]').onclick = () => { push(); st.joined = !st.joined; changed(); schedule(); joinOpts(o); };
+    o.innerHTML = `<button type="button" class="chip ${on ? 'on' : ''}" data-jn="1" aria-pressed="${on}" title="${k === 'tree' ? 'On: the trees you paint next run together into one wood. Off: each tree on its own.' : 'On: the mountains you paint next link up into a range. Off: each mountain on its own.'} What's already on the map stays as it is">${on ? '✓ ' : ''}Join up ${many}</button>`
+      + (off ? `<button type="button" class="chip" data-jall="1" title="Changes the ${many} already on this map to match">${on ? 'Join' : 'Separate'} the ones already here</button>` : '');
+    o.querySelector('[data-jn]').onclick = () => { st.join[k] = !on; changed(); joinOpts(o, t); };
+    const all = o.querySelector('[data-jall]'); if (all) all.onclick = () => { push(); for (const s of mine) { if (on) s.j = 1; else delete s.j; } itemsDirty = true; changed(); schedule(); joinOpts(o, t); };
   }
   function marqOpts(o) {
     o.classList.remove('hidden');
@@ -1267,7 +1283,7 @@ window.UnwipMaps = (function () {
   }
   function setTool(t) { tool = t;
     if (sel && sel.type === 'group' && t !== 'select' && t !== 'marquee') sel = null;
-    { const o = view && $('#mp-opts', view); if (o) { if (t === 'mark' || t === 'fog') commonOpts(t, o); else if (t === 'smudge') smudgeOpts(o); else if (t === 'marquee') marqOpts(o); else if (isTown()) T.optionsBar(t, o); else if (t === 'forest' || t === 'mountain') joinOpts(o); else if (t === 'emblem') emblemOpts(o); else if (VARIANTS[t]) variantOpts(t, o); else { o.innerHTML = ''; o.classList.add('hidden'); } } } if (t === 'frame' && sel && sel.type === 'box') { sel = null; if (cv) redraw(); } $$('.mp-tool', view).forEach(b => b.classList.toggle('on', b.dataset.t === t)); cv.style.cursor = t === 'select' ? 'default' : 'crosshair'; renderSelBar(); if (cv) redraw(); $('.mp-brush', view).classList.toggle('dim', t === 'fog' || t === 'smudge' ? false : isTown() ? !T.brushy(t) && t !== 'water' : !['land', 'water', 'forest', 'mountain', 'hill'].includes(t)); syncFrameSelect(); }
+    { const o = view && $('#mp-opts', view); if (o) { if (t === 'mark' || t === 'fog') commonOpts(t, o); else if (t === 'smudge') smudgeOpts(o); else if (t === 'marquee') marqOpts(o); else if (isTown()) T.optionsBar(t, o); else if (t === 'forest' || t === 'mountain') joinOpts(o, t); else if (t === 'emblem') emblemOpts(o); else if (VARIANTS[t]) variantOpts(t, o); else { o.innerHTML = ''; o.classList.add('hidden'); } } } if (t === 'frame' && sel && sel.type === 'box') { sel = null; if (cv) redraw(); } $$('.mp-tool', view).forEach(b => b.classList.toggle('on', b.dataset.t === t)); cv.style.cursor = t === 'select' ? 'default' : 'crosshair'; renderSelBar(); if (cv) redraw(); $('.mp-brush', view).classList.toggle('dim', t === 'fog' || t === 'smudge' ? false : isTown() ? !T.brushy(t) && t !== 'water' : !['land', 'water', 'forest', 'mountain', 'hill'].includes(t)); syncFrameSelect(); }
   // a small picture of the map, for the Build page
   function thumb() {
     if (!st || !mask) return '';
@@ -1529,5 +1545,5 @@ window.UnwipMaps = (function () {
   U.on('pieces', () => { if (view && cv) { itemsDirty = true; redraw(); if (tool === 'emblem') { const o = $('#mp-opts', view); if (o) emblemOpts(o); } } });
   // anything still waiting to be saved, saved now (Sync calls this first)
   const flush = async () => { if (view && (edited || saveT)) await saveNow(); };
-  return { get landMs() { return landMs; }, creditNudge, open, create, flush, thumb, placeName: () => name(Math.random), blank: (style, kind) => blank(style, kind), close, pictures, townGen: (k, o) => T && T.generate(k, o), picture, selectGroup, get sel() { return sel; }, get tool() { return tool; }, setTool: t => setTool(t), removeSel, fillBlock: (x, y, d) => isTown() && T.fillBlock ? T.fillBlock(x, y, d) : 0, dungeonGen: k => isDungeon() && DG.generate(k), generate: (k, add) => generate(k, add), addSection, switchTo, get state() { return st; }, get doc() { return docData; }, get cam() { return cam; }, labelBox: i => st.labels[i] ? labelBox(st.labels[i]) : null, handles: () => ({ turn: handle(), size: sizeHandle() }) };
+  return { get landMs() { return landMs; }, joinsOf, creditNudge, open, create, flush, thumb, placeName: () => name(Math.random), blank: (style, kind) => blank(style, kind), close, pictures, townGen: (k, o) => T && T.generate(k, o), picture, selectGroup, get sel() { return sel; }, get tool() { return tool; }, setTool: t => setTool(t), removeSel, fillBlock: (x, y, d) => isTown() && T.fillBlock ? T.fillBlock(x, y, d) : 0, dungeonGen: k => isDungeon() && DG.generate(k), generate: (k, add) => generate(k, add), addSection, switchTo, get state() { return st; }, get doc() { return docData; }, get cam() { return cam; }, labelBox: i => st.labels[i] ? labelBox(st.labels[i]) : null, handles: () => ({ turn: handle(), size: sizeHandle() }) };
 })();
