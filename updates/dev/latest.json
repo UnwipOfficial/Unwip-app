@@ -1,16 +1,16 @@
 {
-  "tag_name": "v0.48.68",
-  "commit": "9042b53216947653b6ffbbfcf17303051fa6ed52",
-  "name": "Unwip Dev 0.48.68",
-  "body": "# 0.48.68\n\n- Type @ and a few letters to put in a name from your characters, places and items. It goes in as ordinary words. On a phone, the names show in a row above the keyboard, and there's an @ button in the formatting row.\n- Outline: a chapter can have several points of view, in the order they take over. It counts the switches, and each character has the same colour down the page.\n- Outline: + Plot thread is at the top now. Threads shows just your chapters and their plot threads in full colour, so you can see the whole book at once.\n- Plot threads: mark a chapter with a tap, with or without a note. A thread's heading also says how many chapters running it's been in.\n- When two devices change a book before syncing, plot threads and points of view from both are kept, and Compare brings them in.\n- When two saves of a chapter happen at the same moment, the newest is always the one kept.\n- Insights and the Outline show the same name for a chapter's point of view.\n- The \"Not recording\" reminder and its red border show on iPads again. Where Unwip can't record the screen itself, tap I'm recording once your own recorder is running.\n- Behind-the-scenes infrastructure work.\n\nsha256: 2f03fa7ff3a90a3fa3683074b3851e3bdc4ec7494cacd2d03f86f95d147c9f83",
+  "tag_name": "v0.48.69",
+  "commit": "e7ed0bf193d6ca8865dcb4a1a66fac2d6647d51a",
+  "name": "Unwip Dev 0.48.69",
+  "body": "# 0.48.69\n\n- iPhone, iPad and Safari: after an autocorrect, an em dash, an ellipsis or a bullet, Redo no longer writes your words twice.\n- After a correction just before a closing single quote, the cursor lands after the space, so the next word no longer runs into the quote.\n- Names as you type: a name you've already typed in full isn't offered again or doubled. Enter after a finished word starts a new paragraph, and Tab puts the name in.\n- @ for names also works straight after a colon, a slash or a comma. On a phone, tapping the @ button a second time takes its @ away.\n- Outline: a long book with plot threads opens much faster, and the chapter names stay in view when you scroll sideways.\n- Compare asks which name to keep when a plot thread was renamed on two devices, and still opens if a book's thread list is damaged.\n- On phones and tablets, several saves of a book at the same moment always end with the newest.\n- The \"Not recording\" reminder stays above an iPad's keyboard.\n- Behind-the-scenes infrastructure work.\n\nsha256: 53975f277459540509413d8da56140ab52f2472e5c5189596170f2997b4f8a79",
   "assets": [
     {
-      "name": "unwip-dev-app-0.48.68.zip",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.68.zip"
+      "name": "unwip-dev-app-0.48.69.zip",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.69.zip"
     },
     {
-      "name": "unwip-dev-app-0.48.68.zip.sha256",
-      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.68.zip.sha256"
+      "name": "unwip-dev-app-0.48.69.zip.sha256",
+      "browser_download_url": "https://raw.githubusercontent.com/UnwipOfficial/unwip-releases/main/dev/packages/unwip-dev-app-0.48.69.zip.sha256"
     }
   ]
 }
